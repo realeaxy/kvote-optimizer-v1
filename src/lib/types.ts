@@ -1,0 +1,92 @@
+export type Currency = "USD" | "EUR";
+
+export type TabId = "simulator" | "wallet" | "share";
+
+export type PlatformId = "beats" | "chamsim" | "starplanet" | "mubeat";
+
+export type ShowId =
+  | "mcountdown"
+  | "musicbank"
+  | "inkigayo"
+  | "showchampion"
+  | "theshow"
+  | "musiccore";
+
+export type CategoryKey =
+  | "digital"
+  | "physical"
+  | "sns"
+  | "broadcast"
+  | "onAir"
+  | "viewerCommittee"
+  | "preVote"
+  | "liveVote"
+  | "globalVote"
+  | "kchartVote";
+
+export type StrengthKey = "digital" | "physical" | "sns";
+
+export type Show = {
+  id: ShowId;
+  name: string;
+  short: string;
+  platform: PlatformId;
+  votePool: number;
+  weights: Partial<Record<CategoryKey, number>>;
+};
+
+export type Platform = {
+  id: PlatformId;
+  name: string;
+  app: string;
+  votesPerUsd: number;
+};
+
+export type FreeCredits = Record<PlatformId, number>;
+
+export type AppState = {
+  groupName: string;
+  groupKey: string;
+  currency: Currency;
+  budget: number;
+  free: FreeCredits;
+  showId: ShowId;
+  allocation: number;
+  strengths: Record<StrengthKey, number>;
+  competitor: Record<StrengthKey, number>;
+};
+
+export type Status = "blocked" | "push" | "invest";
+
+export type ScoreRow = {
+  key: CategoryKey;
+  label: string;
+  weight: number;
+  you: number;
+  rival: number;
+  youPoints: number;
+  rivalPoints: number;
+  isVote: boolean;
+};
+
+export type Projection = {
+  show: Show;
+  votes: number;
+  voteShare: number;
+  scoreYou: number;
+  scoreRival: number;
+  gap: number;
+  winProbability: number;
+  status: Status;
+  rows: ScoreRow[];
+  requiredVotes: number | null;
+  extraVotes: number;
+  extraCostUsd: number;
+};
+
+export type ShowRecommendation = {
+  show: Show;
+  projection: Projection;
+  availableVotes: number;
+  votes: number;
+};

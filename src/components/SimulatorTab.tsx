@@ -1,0 +1,295 @@
+"use client";
+
+import { Coins, Info, SlidersHorizontal, Sparkles } from "lucide-react";
+import type {
+  Projection,
+  ShowId,
+  ShowRecommendation,
+  StrengthKey,
+} from "@/lib/types";
+import { PLATFORMS } from "@/lib/data";
+import { formatMoney, formatNumber } from "@/lib/format";
+import { Card, Eyebrow } from "./ui";
+import { RangeSlider } from "./RangeSlider";
+import { StatusBanner } from "./StatusBanner";
+import { ShowSelector } from "./ShowSelector";
+import { ProbabilityHero } from "./ProbabilityHero";
+
+const STRENGTH_FIELDS: { key: StrengthKey; label: string; hint: string }[] = [
+  { key: "digital", label: "Digital", hint: "Streams & chart index" },
+  { key: "physical", label: "Physical", hint: "Album sales" },
+  { key: "sns", label: "SNS", hint: "YouTube & social" },
+];
+
+export function SimulatorTab({
+  projection,
+  recommendations,
+  available,
+  freeTotal,
+  currency,
+  groupName,
+  strengths,
+  competitor,
+  onShowChange,
+  onAllocationChange,
+  onStrengthChange,
+}: {
+  projection: Projection;
+  recommendations: ShowRecommendation[];
+  available: number;
+  freeTotal: number;
+  currency: "USD" | "EUR";
+  groupName: string;
+  strengths: Record<StrengthKey, number>;
+  competitor: Record<StrengthKey, number>;
+  onShowChange: (id: ShowId) => void;
+  onAllocationChange: (votes: number) => void;
+  onStrengthChange: (
+    side: "you" | "rival",
+    key: StrengthKey,
+    value: number,
+  ) => void;
+}) {
+  const show = projection.show;
+  const platform = PLATFORMS[show.platform];
+  const votes = projection.votes;
+  const paidVotes = Math.max(0, votes - freeTotal);
+  const spendUsd = paidVotes / platform.votesPerUsd;
+
+  return (
+    <div className="kv-fade space-y-5">
+      <StatusBanner projection={projection} currency={currency} />
+
+      <ShowSelector
+        recommendations={recommendations}
+        selectedId={show.id}
+        onSelect={onShowChange}
+      />
+
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-12 md:items-start">
+        <div className="lg:col-span-7">
+          <ProbabilityHero projection={projection} groupName={groupName} />
+        </div>
+
+        <div className="lg:col-span-5">
+          <Card className="p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <Eyebrow>Vote allocation</Eyebrow>
+                <p className="mt-1.5 text-[30px] font-semibold leading-none tracking-tight tabular-nums">
+                  {formatNumber(votes)}
+                  <span className="ml-1.5 text-[12px] font-medium tracking-normal text-muted">
+                    votes
+                  </span>
+                </p>
+              </div>
+              <div className="rounded-full border border-line bg-cream px-3 py-1.5 text-right">
+                <p className="text-[9px] uppercase tracking-[0.13em] text-muted">
+                  Est. spend
+                </p>
+                <p className="text-[12px] font-semibold tabular-nums">
+                  {formatMoney(spendUsd, currency)}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <RangeSlider
+                value={votes}
+                min={0}
+                max={Math.max(available, 1_000)}
+                step={100}
+                onChange={onAllocationChange}
+                ariaLabel="Votes allocated to this show"
+                tone="rose"
+              />
+              <div className="mt-1 flex justify-between text-[10px] tabular-nums text-muted">
+                <span>0</span>
+                <span>{formatNumber(available)} available</span>
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-line bg-cream/60 px-3 py-2.5">
+                <p className="text-[9.5px] uppercase tracking-[0.13em] text-muted">
+                  Free credits
+                </p>
+                <p className="mt-0.5 text-[13px] font-semibold tabular-nums">
+                  {formatNumber(Math.min(votes, freeTotal))}
+                </p>
+              </div>
+              <div className="rounded-xl border border-line bg-cream/60 px-3 py-2.5">
+                <p className="text-[9.5px] uppercase tracking-[0.13em] text-muted">
+                  Purchased
+                </p>
+                <p className="mt-0.5 text-[13px] font-semibold tabular-nums">
+                  {formatNumber(paidVotes)}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-3 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  onAllocationChange(Math.min(freeTotal, available))
+                }
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[10.5px] font-semibold text-muted transition hover:border-ink/20 hover:text-ink"
+              >
+                <Coins size={12} strokeWidth={1.75} aria-hidden="true" />
+                Use free credits
+              </button>
+              <button
+                type="button"
+                onClick={() => onAllocationChange(available)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[10.5px] font-semibold text-muted transition hover:border-ink/20 hover:text-ink"
+              >
+                <Sparkles size={12} strokeWidth={1.75} aria-hidden="true" />
+                Max out
+              </button>
+            </div>
+          </Card>
+        </div>
+
+        <div className="lg:col-span-5">
+          <Card className="p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <Eyebrow>Strength matchup</Eyebrow>
+                <p className="mt-1 truncate text-[12px] text-muted">
+                  Starting profile · {groupName}
+                </p>
+              </div>
+              <div className="space-y-1 text-[9.5px] text-muted">
+                <p className="flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-rose" /> Your
+                  group
+                </p>
+                <p className="flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-ink" /> Rival
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose/20 bg-powder/20 px-3 py-2.5">
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface text-rose shadow-[0_1px_2px_rgba(37,35,35,0.06)]">
+                <SlidersHorizontal
+                  size={12}
+                  strokeWidth={1.9}
+                  aria-hidden="true"
+                />
+              </span>
+              <p className="text-[10.5px] leading-relaxed text-ink/75">
+                <span className="font-semibold text-ink">
+                  Interactive Simulator
+                </span>{" "}
+                — Drag sliders to test &apos;what-if&apos; scenarios against your
+                rival
+              </p>
+            </div>
+
+            <div className="mt-4 space-y-5">
+              {STRENGTH_FIELDS.map((field) => (
+                <div key={field.key}>
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[12.5px] font-semibold">
+                        {field.label}
+                      </p>
+                      <p className="text-[10px] text-muted">{field.hint}</p>
+                    </div>
+                    <div className="flex items-center gap-2 text-[11px] tabular-nums">
+                      <span className="flex items-center gap-1 font-semibold">
+                        <span className="h-1.5 w-1.5 rounded-full bg-rose" />
+                        {strengths[field.key]}
+                      </span>
+                      <span className="text-muted">vs</span>
+                      <span className="flex items-center gap-1 font-semibold">
+                        <span className="h-1.5 w-1.5 rounded-full bg-ink" />
+                        {competitor[field.key]}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mt-2 space-y-1">
+                    <RangeSlider
+                      value={strengths[field.key]}
+                      min={0}
+                      max={100}
+                      onChange={(value) =>
+                        onStrengthChange("you", field.key, value)
+                      }
+                      ariaLabel={`Your ${field.label} strength`}
+                      tone="rose"
+                    />
+                    <RangeSlider
+                      value={competitor[field.key]}
+                      min={0}
+                      max={100}
+                      onChange={(value) =>
+                        onStrengthChange("rival", field.key, value)
+                      }
+                      ariaLabel={`Rival ${field.label} strength`}
+                      tone="ink"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+
+        <div className="lg:col-span-7">
+          <Card className="p-5">
+            <div className="flex items-center justify-between gap-3">
+              <Eyebrow>Where the points come from</Eyebrow>
+              <span className="text-[10px] tabular-nums text-muted">
+                {projection.voteShare.toFixed(1)}% vote share
+              </span>
+            </div>
+
+            <div className="mt-4 grid grid-cols-[1fr_52px_52px] gap-2 border-b border-line pb-2 text-[9px] font-semibold uppercase tracking-[0.13em] text-muted">
+              <span>Category</span>
+              <span className="text-right">You</span>
+              <span className="text-right">Rival</span>
+            </div>
+
+            <div className="divide-y divide-line/70">
+              {projection.rows.map((row) => (
+                <div
+                  key={row.key}
+                  className="grid grid-cols-[1fr_52px_52px] items-center gap-2 py-2"
+                >
+                  <div className="flex min-w-0 items-baseline gap-1.5">
+                    <span className="truncate text-[11.5px]">{row.label}</span>
+                    <span className="text-[9.5px] tabular-nums text-muted">
+                      {row.weight}%
+                    </span>
+                  </div>
+                  <span className="text-right text-[11px] tabular-nums">
+                    {row.youPoints.toFixed(1)}
+                  </span>
+                  <span className="text-right text-[11px] tabular-nums text-muted">
+                    {row.rivalPoints.toFixed(1)}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4 flex items-start gap-2 rounded-xl bg-cream/70 p-3 text-[10.5px] leading-relaxed text-muted">
+              <Info
+                size={13}
+                strokeWidth={1.75}
+                className="mt-0.5 shrink-0"
+                aria-hidden="true"
+              />
+              <p>
+                Vote categories scale with your allocated votes. Broadcast,
+                on-air and committee scores follow overall fandom strength.
+              </p>
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
