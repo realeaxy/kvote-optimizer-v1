@@ -31,6 +31,7 @@ function mergeStrengths(
     digital: asNumber(value?.digital, fallback.digital, 0, 100),
     physical: asNumber(value?.physical, fallback.physical, 0, 100),
     sns: asNumber(value?.sns, fallback.sns, 0, 100),
+    preVote: asNumber(value?.preVote, fallback.preVote, 0, 100),
   };
 }
 
@@ -61,6 +62,11 @@ function mergeState(parsed: Partial<AppState>): AppState {
       ? { id: "custom", name: storedName }
       : (matchedPreset ?? { id: "custom", name: storedName }));
 
+  const groupProfile =
+    group.id !== "custom" ? PRESET_GROUPS_BY_ID[group.id]?.profile : undefined;
+  const strengthsFallback = groupProfile?.strengths ?? DEFAULT_STATE.strengths;
+  const rivalFallback = groupProfile?.rival ?? DEFAULT_STATE.competitor;
+
   return {
     ...DEFAULT_STATE,
     ...parsed,
@@ -79,8 +85,8 @@ function mergeState(parsed: Partial<AppState>): AppState {
       2_000_000,
     ),
     free,
-    strengths: mergeStrengths(parsed.strengths, DEFAULT_STATE.strengths),
-    competitor: mergeStrengths(parsed.competitor, DEFAULT_STATE.competitor),
+    strengths: mergeStrengths(parsed.strengths, strengthsFallback),
+    competitor: mergeStrengths(parsed.competitor, rivalFallback),
   };
 }
 

@@ -24,7 +24,7 @@ export type CategoryKey =
   | "globalVote"
   | "kchartVote";
 
-export type StrengthKey = "digital" | "physical" | "sns";
+export type StrengthKey = "digital" | "physical" | "sns" | "preVote";
 
 export type Show = {
   id: ShowId;

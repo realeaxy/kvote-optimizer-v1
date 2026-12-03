@@ -30,7 +30,7 @@ export function ProbabilityHero({
 
       <p className="mt-2 truncate text-[11.5px] text-muted">
         {groupName} · {projection.show.name} ·{" "}
-        {projection.votes.toLocaleString("en-US")} votes allocated
+        {projection.votes.toLocaleString("en-US")} votes in your drop
       </p>
 
       <div className="mt-6">

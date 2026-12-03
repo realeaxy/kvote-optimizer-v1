@@ -132,8 +132,8 @@ export function ShareTab({
                 <span className="font-semibold text-ink">
                   How the pick is made.
                 </span>{" "}
-                Every show is scored with your strengths, vote allocation and
-                official category weights. The card highlights the highest win
+                Every show is scored with your known category scores, vote drop
+                and official weights. The card highlights the highest win
                 probability and the shows where extra spending is least likely
                 to pay off.
               </p>

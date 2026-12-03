@@ -21,19 +21,22 @@ No backend, no login. Everything is stored in `localStorage`.
   selected artist's monogram and name appear in the dashboard header, simulator
   and exported card, and persist locally.
 - **Artist starter profiles** — switching roster artists loads a distinct
-  Digital / Physical / SNS strength profile and rival scenario, while your
-  budget, free credits and vote allocation stay untouched.
+  Digital / Physical / SNS / Pre-Voting profile and rival scenario, while your
+  budget, free credits and vote drop stay untouched.
 - **Interactive Strength Matchup** — a clearly labelled what-if panel invites
   testers to drag the sliders or type raw 0–10,000 scores, with both controls
   kept in sync and probabilities recalculated instantly.
+- **Pre-Voting vs. vote drop** — known pre-vote scores are entered separately
+  from the extra votes you plan to inject, so the simulator mirrors the
+  prediction graphics shared on X.
 - **Budget & free-credit wallet** — monthly budget in USD/EUR plus free credits
   for Beats (Mnet Plus), Chamsim (Idol Champ), Star Planet (The Show) and
   Mubeat (Music Core), with per-platform paid-vote conversion.
 - **Show selector** — the six major shows with their scoring weights and a
   muted status dot (invest / push / blocked) in a responsive grid.
-- **Win simulator** — strength sliders for your group vs. the main competitor,
-  vote allocation, live weighted scores, point gap, and a smooth win
-  probability estimate.
+- **Win simulator** — strength and pre-vote sliders for your group vs. the main
+  competitor, a separate vote drop, live weighted scores, point gap, and a
+  smooth win probability estimate.
 - **Smart ROI advisor** — an editorial banner that tells you to invest, push,
   or save your budget, including the extra votes/budget needed to take 1st.
 - **Strategy card** — a charcoal editorial PNG export for X/Twitter with your

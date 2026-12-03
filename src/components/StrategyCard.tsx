@@ -120,7 +120,7 @@ export const StrategyCard = forwardRef<
       <div className="mt-8 flex items-center justify-between gap-3 border-t border-[#F8F5F2]/10 pt-4">
         <div>
           <p className="text-[8px] uppercase tracking-[0.18em] text-[#F8F5F2]/35">
-            Allocated
+            Vote drop
           </p>
           <p className="mt-0.5 text-[10.5px] font-semibold tabular-nums text-[#F8F5F2]/80">
             {formatNumber(allocatedVotes)} votes

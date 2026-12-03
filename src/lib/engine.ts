@@ -2,6 +2,7 @@ import {
   CATEGORY_LABELS,
   EUR_PER_USD,
   PLATFORMS,
+  PRE_VOTE_CATEGORIES,
   SHOWS,
   VOTE_CATEGORIES,
 } from "./data";
@@ -54,6 +55,17 @@ function categoryValue(
 ): number {
   if (key === "digital" || key === "physical" || key === "sns") {
     return side === "you" ? strengths[key] : competitor[key];
+  }
+  if (PRE_VOTE_CATEGORIES.includes(key)) {
+    // The known pre-vote index is the base; the planned vote drop adds
+    // up to +20 index points when the end-of-pre-vote window closes.
+    const voteBoost = (20 * voteShare) / 100;
+    return side === "you"
+      ? Math.min(100, strengths.preVote + voteBoost)
+      : competitor.preVote;
+  }
+  if (key === "liveVote") {
+    return side === "you" ? voteShare : 100 - voteShare;
   }
   if (VOTE_CATEGORIES.includes(key)) {
     return side === "you" ? voteShare : 100 - voteShare;

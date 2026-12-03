@@ -7,7 +7,7 @@ import type {
   ShowRecommendation,
   StrengthKey,
 } from "@/lib/types";
-import { PLATFORMS } from "@/lib/data";
+import { PLATFORMS, PRE_VOTE_CATEGORIES } from "@/lib/data";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { Card, Eyebrow } from "./ui";
 import { RangeSlider } from "./RangeSlider";
@@ -20,6 +20,7 @@ const STRENGTH_FIELDS: { key: StrengthKey; label: string; hint: string }[] = [
   { key: "digital", label: "Digital", hint: "Streams & chart index" },
   { key: "physical", label: "Physical", hint: "Album sales" },
   { key: "sns", label: "SNS", hint: "YouTube & social" },
+  { key: "preVote", label: "Pre-Voting", hint: "Known pre-vote score" },
 ];
 
 export function SimulatorTab({
@@ -56,6 +57,11 @@ export function SimulatorTab({
   const votes = projection.votes;
   const paidVotes = Math.max(0, votes - freeTotal);
   const spendUsd = paidVotes / platform.votesPerUsd;
+  const strengthFields = STRENGTH_FIELDS.filter(
+    (field) =>
+      field.key !== "preVote" ||
+      PRE_VOTE_CATEGORIES.some((key) => show.weights[key] !== undefined),
+  );
 
   return (
     <div className="kv-fade space-y-5">
@@ -76,7 +82,7 @@ export function SimulatorTab({
           <Card className="p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <Eyebrow>Vote allocation</Eyebrow>
+                <Eyebrow>Your vote drop</Eyebrow>
                 <p className="mt-1.5 text-[30px] font-semibold leading-none tracking-tight tabular-nums">
                   {formatNumber(votes)}
                   <span className="ml-1.5 text-[12px] font-medium tracking-normal text-muted">
@@ -94,14 +100,18 @@ export function SimulatorTab({
               </div>
             </div>
 
-            <div className="mt-5">
+            <p className="mt-2 text-[10.5px] leading-relaxed text-muted">
+              Extra votes injected at the end of pre-vote or during live voting.
+            </p>
+
+            <div className="mt-4">
               <RangeSlider
                 value={votes}
                 min={0}
                 max={Math.max(available, 1_000)}
                 step={100}
                 onChange={onAllocationChange}
-                ariaLabel="Votes allocated to this show"
+                ariaLabel="Your vote drop for this show"
                 tone="rose"
               />
               <div className="mt-1 flex justify-between text-[10px] tabular-nums text-muted">
@@ -184,7 +194,7 @@ export function SimulatorTab({
             </div>
 
             <div className="mt-4 space-y-5">
-              {STRENGTH_FIELDS.map((field) => (
+              {strengthFields.map((field) => (
                 <div key={field.key}>
                   <div>
                     <p className="text-[12.5px] font-semibold">{field.label}</p>
@@ -257,7 +267,7 @@ export function SimulatorTab({
             <div className="flex items-center justify-between gap-3">
               <Eyebrow>Where the points come from</Eyebrow>
               <span className="text-[10px] tabular-nums text-muted">
-                {projection.voteShare.toFixed(1)}% vote share
+                {projection.voteShare.toFixed(1)}% drop share
               </span>
             </div>
 
@@ -297,8 +307,9 @@ export function SimulatorTab({
                 aria-hidden="true"
               />
               <p>
-                Vote categories scale with your allocated votes. Broadcast,
-                on-air and committee scores follow overall fandom strength.
+                Pre-vote categories start from the known pre-vote score and add
+                your vote drop. Live vote uses your projected share; broadcast,
+                on-air and committee follow overall fandom strength.
               </p>
             </div>
           </Card>
