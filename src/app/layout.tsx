@@ -8,10 +8,45 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "https://kvote-optimizer-v1.vercel.app");
+
+const title = "K-Vote Optimizer — Voting ROI, simplified";
+const description =
+  "Plan your K-pop music show voting budget, free wallets and vote drop. See where your votes have the highest win probability.";
+
 export const metadata: Metadata = {
-  title: "K-Vote Optimizer — Voting ROI, simplified",
-  description:
-    "Plan your K-pop music show voting budget, track free credits, and see where your votes have the highest win probability.",
+  metadataBase: new URL(siteUrl),
+  title,
+  description,
+  applicationName: "K-Vote Optimizer",
+  openGraph: {
+    type: "website",
+    url: siteUrl,
+    siteName: "K-Vote Optimizer",
+    title,
+    description,
+    locale: "en_US",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "K-Vote Optimizer — voting ROI, simplified",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: ["/og-image.png"],
+  },
 };
 
 export const viewport: Viewport = {

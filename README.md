@@ -70,6 +70,13 @@ Open [http://localhost:3000](http://localhost:3000).
 - `npm run start` — serve the production build
 - `npm run lint` — ESLint
 
+## Social preview
+
+The root layout exposes Open Graph and Twitter `summary_large_image` metadata.
+The public card is `public/og-image.png` (1200 × 630). On Vercel the absolute
+URL is derived from `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`; set
+`NEXT_PUBLIC_SITE_URL` to override it for a custom domain.
+
 ## Model notes
 
 - Win probability is a heuristic based on the show's scoring weights, your
