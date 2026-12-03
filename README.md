@@ -48,7 +48,9 @@ No backend, no login. Everything is stored in `localStorage`.
   suggesting an unaffordable spend.
 - **Strategy card** — a charcoal editorial PNG export for X/Twitter with your
   group monogram and name, the best target, any show below the blocked
-  threshold, probability and the best show's own vote drop.
+  threshold, probability and the best show's own vote drop. On iOS the card
+  opens the native share sheet (Save Image / Save to Files); if that is
+  unavailable, an inline preview can be long-pressed to save the PNG.
 - **Responsive shell** — mobile bottom navigation and a full-width desktop and
   tablet workspace with a two-column dashboard.
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, Loader2, Share2 } from "lucide-react";
 import type { ShowRecommendation } from "@/lib/types";
 import { bestAndSkip } from "@/lib/engine";
@@ -8,6 +8,67 @@ import { slugify } from "@/lib/format";
 import { Card, Eyebrow, StatusBadge } from "./ui";
 import { StrategyCard } from "./StrategyCard";
 import { Monogram } from "./Monogram";
+
+type FileShareData = {
+  files: File[];
+  title?: string;
+  text?: string;
+};
+
+function isIOSDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  return (
+    /iPad|iPhone|iPod/.test(ua) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
+
+function isMobileDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return isIOSDevice() || /Android/i.test(navigator.userAgent);
+}
+
+function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    (error as { name?: string }).name === "AbortError"
+  );
+}
+
+function canShareFile(file: File): boolean {
+  if (typeof navigator === "undefined") return false;
+  const nav = navigator as Navigator & {
+    canShare?: (data?: FileShareData) => boolean;
+    share?: (data?: FileShareData) => Promise<void>;
+  };
+  if (typeof nav.share !== "function" || typeof nav.canShare !== "function") {
+    return false;
+  }
+  try {
+    return nav.canShare({ files: [file] });
+  } catch {
+    return false;
+  }
+}
+
+function dataUrlToBlob(dataUrl: string): Blob {
+  const [header, data] = dataUrl.split(",");
+  const mime = /data:([^;]+)/.exec(header)?.[1] ?? "image/png";
+
+  if (!header.includes(";base64")) {
+    return new Blob([decodeURIComponent(data)], { type: mime });
+  }
+
+  const binary = atob(data);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return new Blob([bytes], { type: mime });
+}
 
 export function ShareTab({
   groupName,
@@ -21,8 +82,40 @@ export function ShareTab({
   const cardRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ url: string; file: File } | null>(
+    null,
+  );
   const { best, skips } = bestAndSkip(recommendations);
   const displayName = groupName.trim() || "Custom group";
+  const canSharePrepared = preview ? canShareFile(preview.file) : false;
+
+  // A generated image is only valid for the current card content.
+  useEffect(() => {
+    setPreview(null);
+  }, [recommendations, displayName]);
+
+  async function sharePrepared() {
+    if (!preview) return;
+    const nav = navigator as Navigator & {
+      share?: (data?: FileShareData) => Promise<void>;
+    };
+    if (typeof nav.share !== "function") return;
+
+    try {
+      await nav.share({
+        files: [preview.file],
+        title: "K-Vote Optimizer strategy card",
+        text: `${displayName} · vote plan`,
+      });
+      setPreview(null);
+      setError(null);
+    } catch (shareError) {
+      if (isAbortError(shareError)) return;
+      setError(
+        "Couldn't open the share sheet. Long-press the image below to save it.",
+      );
+    }
+  }
 
   async function downloadCard() {
     if (!cardRef.current || downloading) return;
@@ -35,10 +128,53 @@ export function ShareTab({
         cacheBust: true,
         backgroundColor: "#252323",
       });
+      const fileName = `kvote-strategy-${slugify(displayName)}.png`;
+      const blob = dataUrlToBlob(dataUrl);
+      const file = new File([blob], fileName, { type: "image/png" });
+      const mobile = isMobileDevice();
+      const nav = navigator as Navigator & {
+        canShare?: (data?: FileShareData) => boolean;
+        share?: (data?: FileShareData) => Promise<void>;
+      };
+
+      // On iOS/Android, the native share sheet can save the PNG to Photos or
+      // Files. This is the reliable path on iOS, where anchor downloads of
+      // generated data URLs are often ignored.
+      if (
+        mobile &&
+        typeof nav.share === "function" &&
+        typeof nav.canShare === "function" &&
+        nav.canShare({ files: [file] })
+      ) {
+        try {
+          await nav.share({
+            files: [file],
+            title: "K-Vote Optimizer strategy card",
+            text: `${displayName} · vote plan`,
+          });
+          return;
+        } catch (shareError) {
+          // Dismissing the share sheet is not an error.
+          if (isAbortError(shareError)) return;
+        }
+      }
+
+      // iOS fallback: render the PNG inline so it can be long-pressed and
+      // saved. Do not trigger the broken anchor download prompt.
+      if (isIOSDevice()) {
+        setPreview({ url: dataUrl, file });
+        return;
+      }
+
+      const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.download = `kvote-strategy-${slugify(displayName)}.png`;
-      link.href = dataUrl;
+      link.href = blobUrl;
+      link.download = fileName;
+      link.rel = "noopener";
+      document.body.appendChild(link);
       link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 10_000);
     } catch (exportError) {
       console.error(exportError);
       setError("Couldn't export the card. Please try again.");
@@ -107,6 +243,10 @@ export function ShareTab({
             <p className="mt-2 text-center text-[10px] text-muted">
               PNG · 3× resolution · ready to post on X
             </p>
+            <p className="mt-0.5 text-center text-[9.5px] leading-relaxed text-muted">
+              On mobile, choose “Save Image” or “Save to Files” in the share
+              sheet.
+            </p>
             {error && (
               <p
                 role="alert"
@@ -114,6 +254,51 @@ export function ShareTab({
               >
                 {error}
               </p>
+            )}
+
+            {preview && (
+              <div
+                role="region"
+                aria-label="Save the strategy card image"
+                className="mt-3 rounded-2xl border border-line bg-surface p-3 text-left shadow-[0_1px_2px_rgba(37,35,35,0.03)]"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-semibold">
+                      Save the image on iPhone/iPad
+                    </p>
+                    <p className="mt-1 text-[10px] leading-relaxed text-muted">
+                      Long-press the preview, then choose “Save to Photos” or
+                      “Save Image”.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPreview(null)}
+                    className="shrink-0 rounded-full border border-line bg-cream px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted"
+                  >
+                    Hide
+                  </button>
+                </div>
+
+                {canSharePrepared && (
+                  <button
+                    type="button"
+                    onClick={sharePrepared}
+                    className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-[11px] font-semibold text-white transition hover:bg-[#353131] active:scale-[0.995]"
+                  >
+                    <Share2 size={13} strokeWidth={1.9} aria-hidden="true" />
+                    Share image
+                  </button>
+                )}
+
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={preview.url}
+                  alt={`${displayName} K-Vote strategy card preview`}
+                  className="mt-3 w-full rounded-xl border border-line"
+                />
+              </div>
             )}
           </div>
 
