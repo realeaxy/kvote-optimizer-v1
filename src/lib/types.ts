@@ -17,7 +17,8 @@ export type ShowId =
   | "inkigayo"
   | "showchampion"
   | "theshow"
-  | "musiccore";
+  | "musiccore"
+  | "showkpop";
 
 export type CategoryKey =
   | "digital"
@@ -37,6 +38,8 @@ export type Show = {
   id: ShowId;
   name: string;
   short: string;
+  network?: string;
+  voteNote?: string;
   wallets: PlatformId[];
   paidVotesPerUsd: number;
   votePool: number;

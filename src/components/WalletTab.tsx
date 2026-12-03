@@ -201,6 +201,18 @@ export function WalletTab({
           </span>
         </div>
 
+        {show.voteNote && (
+          <div className="mt-3 flex items-start gap-2 rounded-2xl border border-rose/20 bg-powder/20 p-3 text-[10.5px] leading-relaxed text-ink/75">
+            <Info
+              size={13}
+              strokeWidth={1.75}
+              className="mt-0.5 shrink-0"
+              aria-hidden="true"
+            />
+            <p>{show.voteNote}</p>
+          </div>
+        )}
+
         <div className="mt-3 grid auto-rows-fr gap-3 sm:grid-cols-2">
           {orderedPlatforms.map((id) =>
             id === "mnetplus" ? (

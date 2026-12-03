@@ -37,8 +37,11 @@ No backend, no login. Everything is stored in `localStorage`.
   per day (6 votes) are applied automatically when M Countdown is selected.
 - **Monthly budget** — USD/EUR budget turns into a clearly labelled paid
   top-up capacity for the selected show, kept separate from farmed credits.
-- **Show selector** — the six major shows with their scoring weights and a
+- **Show selector** — the seven major shows with their scoring weights and a
   muted status dot (invest / push / blocked) in a responsive grid.
+- **SHOW K-POP (Arirang TV)** — Digital 45%, Pre-Vote 15%, Live Vote 15%,
+  Physical 10%, SNS 10%, Broadcast 5%. Mubeat covers both vote categories,
+  which together are 30% of the score.
 - **Win simulator** — strength and pre-vote sliders for your group vs. the main
   competitor, a separate vote drop, live weighted scores, point gap, and a
   smooth win probability estimate.

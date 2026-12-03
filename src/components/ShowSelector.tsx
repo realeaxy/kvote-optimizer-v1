@@ -35,17 +35,18 @@ export function ShowSelector({
           </p>
         </div>
         <span className="text-[10px] uppercase tracking-[0.14em] text-muted">
-          6 shows
+          {recommendations.length} shows
         </span>
       </div>
 
       <div
         role="tablist"
         aria-label="Music shows"
-        className="grid auto-rows-fr grid-cols-3 gap-1.5 md:grid-cols-6"
+        className="grid auto-rows-fr grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7"
       >
-        {recommendations.map(({ show, projection }) => {
+        {recommendations.map(({ show, projection }, index) => {
           const isActive = show.id === selectedId;
+          const isLast = index === recommendations.length - 1;
           const dot = STATUS_META[projection.status].dot;
           return (
             <button
@@ -55,6 +56,10 @@ export function ShowSelector({
               aria-selected={isActive}
               onClick={() => onSelect(show.id)}
               className={`flex h-full min-h-[68px] flex-col justify-between rounded-2xl border px-2.5 py-2.5 text-left transition-all duration-200 ${
+                isLast
+                  ? "col-span-2 sm:col-span-3 md:col-span-2 xl:col-span-1"
+                  : ""
+              } ${
                 isActive
                   ? "border-ink bg-ink text-white shadow-[0_8px_24px_-16px_rgba(37,35,35,0.8)]"
                   : "border-line bg-surface text-ink hover:border-ink/20"
@@ -81,10 +86,12 @@ export function ShowSelector({
       </div>
 
       <Card className="mt-3 p-4">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <p className="text-[12px] font-semibold">Scoring weights</p>
-          <p className="text-[10.5px] text-muted">
-            {active.show.name} · {walletNames}
+          <p className="min-w-0 truncate text-[10.5px] text-muted">
+            {active.show.name}
+            {active.show.network ? ` · ${active.show.network}` : ""} ·{" "}
+            {walletNames}
           </p>
         </div>
 
@@ -116,6 +123,13 @@ export function ShowSelector({
             </div>
           ))}
         </div>
+
+        {active.show.voteNote && (
+          <p className="mt-3 flex items-start gap-2 rounded-xl border border-rose/20 bg-powder/20 px-3 py-2 text-[10.5px] leading-relaxed text-ink/75">
+            <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-rose" />
+            {active.show.voteNote}
+          </p>
+        )}
       </Card>
     </section>
   );
