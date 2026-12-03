@@ -1,6 +1,7 @@
 import {
   CATEGORY_LABELS,
   EUR_PER_USD,
+  MAX_ALLOCATION,
   PLATFORMS,
   PRE_VOTE_CATEGORIES,
   SHOWS,
@@ -18,7 +19,8 @@ import type {
   StrengthKey,
 } from "./types";
 
-export const MAX_SIM_VOTES = 2_000_000;
+export const MAX_SIM_VOTES = MAX_ALLOCATION;
+export const BLOCKED_THRESHOLD = 25;
 
 export function toUsd(amount: number, currency: Currency): number {
   return currency === "USD" ? amount : amount / EUR_PER_USD;
@@ -166,7 +168,7 @@ function probabilityFromGap(gap: number): number {
 }
 
 export function statusFromProbability(probability: number): Status {
-  if (probability < 25) return "blocked";
+  if (probability < BLOCKED_THRESHOLD) return "blocked";
   if (probability <= 55) return "push";
   return "invest";
 }
@@ -202,6 +204,7 @@ export function project(
   strengths: Record<StrengthKey, number>,
   competitor: Record<StrengthKey, number>,
   votes: number,
+  freeVotes = 0,
 ): Projection {
   const { scoreYou, scoreRival, voteShare } = rawScores(
     show,
@@ -219,7 +222,11 @@ export function project(
   );
   const extraVotes =
     requiredVotes === null ? 0 : Math.max(0, requiredVotes - votes);
-  const extraCostUsd = extraVotes > 0 ? extraVotes / show.paidVotesPerUsd : 0;
+  // Extra votes are paid only after the show's unused free votes are used.
+  const unusedFreeVotes = Math.max(0, freeVotes - votes);
+  const paidExtraVotes = Math.max(0, extraVotes - unusedFreeVotes);
+  const extraCostUsd =
+    paidExtraVotes > 0 ? paidExtraVotes / show.paidVotesPerUsd : 0;
 
   const rows = (Object.entries(show.weights) as [CategoryKey, number][]).map(
     ([key, weight]) => {
@@ -279,11 +286,12 @@ export function buildRecommendations(
   usd: number,
 ): ShowRecommendation[] {
   return SHOWS.map((show) => {
+    const free = freeVotesForShow(state.free, show);
     const available = availableVotes(state.free, usd, show);
     const votes = Math.min(state.allocation, available);
     return {
       show,
-      projection: project(show, state.strengths, state.competitor, votes),
+      projection: project(show, state.strengths, state.competitor, votes, free),
       availableVotes: available,
       votes,
     };
@@ -298,15 +306,16 @@ export function bestAndSkip(recommendations: ShowRecommendation[]): {
     (a, b) => b.projection.winProbability - a.projection.winProbability,
   );
   const best = sorted[0];
-  let skips = sorted.filter(
-    (item) =>
-      item.show.id !== best.show.id && item.projection.winProbability < 25,
-  );
-  if (skips.length === 0) {
-    skips = sorted
-      .filter((item) => item.show.id !== best.show.id)
-      .slice(-2)
-      .reverse();
-  }
-  return { best, skips: skips.slice(0, 2) };
+  // Skips are the lowest-probability shows below the blocked threshold.
+  // If every show is still viable, there is nothing to skip.
+  const skips = sorted
+    .filter(
+      (item) =>
+        item.show.id !== best.show.id &&
+        item.projection.winProbability < BLOCKED_THRESHOLD,
+    )
+    .slice(-2)
+    .reverse();
+
+  return { best, skips };
 }

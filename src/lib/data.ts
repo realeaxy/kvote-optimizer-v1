@@ -34,6 +34,10 @@ export const PRE_VOTE_CATEGORIES: CategoryKey[] = [
   "kchartVote",
 ];
 
+export const MAX_BUDGET = 1_000;
+export const MAX_ALLOCATION = 2_000_000;
+export const MAX_WALLET_CREDITS = 1_000_000;
+
 export const PLATFORMS: Record<PlatformId, Platform> = {
   mubeat: {
     id: "mubeat",
@@ -111,6 +115,8 @@ export const PLATFORMS: Record<PlatformId, Platform> = {
     farmingTip: "Direct ads only · credits cannot be saved",
     saveable: false,
     directDailyVotes: 6,
+    directPreVotes: 5,
+    directLiveVotes: 1,
     directNote:
       "Direct Ad Votes only: 5 ads/day during Pre-Voting (5 votes) + 1 ad during Live Show (1 vote)",
     creditStep: 1,

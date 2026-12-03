@@ -82,7 +82,7 @@ export function ShowSelector({
 
       <Card className="mt-3 p-4">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[12px] font-semibold">Official scoring weights</p>
+          <p className="text-[12px] font-semibold">Scoring weights</p>
           <p className="text-[10.5px] text-muted">
             {active.show.name} · {walletNames}
           </p>

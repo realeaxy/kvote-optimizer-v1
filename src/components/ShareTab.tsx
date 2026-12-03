@@ -13,12 +13,10 @@ export function ShareTab({
   groupName,
   groupKey,
   recommendations,
-  allocatedVotes,
 }: {
   groupName: string;
   groupKey: string;
   recommendations: ShowRecommendation[];
-  allocatedVotes: number;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);
@@ -68,7 +66,6 @@ export function ShareTab({
               groupName={displayName}
               best={best}
               skips={skips}
-              allocatedVotes={allocatedVotes}
             />
           </div>
         </div>
@@ -133,9 +130,8 @@ export function ShareTab({
                   How the pick is made.
                 </span>{" "}
                 Every show is scored with your known category scores, vote drop
-                and official weights. The card highlights the highest win
-                probability and the shows where extra spending is least likely
-                to pay off.
+                and scoring weights. The card highlights the highest win
+                probability and any show below the blocked threshold.
               </p>
             </div>
           </Card>

@@ -53,6 +53,8 @@ export type Platform = {
   farmingTip: string;
   saveable: boolean;
   directDailyVotes?: number;
+  directPreVotes?: number;
+  directLiveVotes?: number;
   directNote?: string;
   creditStep: number;
 };

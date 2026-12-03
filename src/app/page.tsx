@@ -2,7 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Vote } from "lucide-react";
-import { EUR_PER_USD, PRESET_GROUPS_BY_ID, SHOWS_BY_ID } from "@/lib/data";
+import {
+  EUR_PER_USD,
+  MAX_ALLOCATION,
+  MAX_BUDGET,
+  MAX_WALLET_CREDITS,
+  PRESET_GROUPS_BY_ID,
+  SHOWS_BY_ID,
+} from "@/lib/data";
 import {
   availableVotes,
   buildRecommendations,
@@ -29,20 +36,14 @@ export default function Home() {
   const votes = Math.min(state.allocation, available);
 
   const projection = useMemo(
-    () => project(show, state.strengths, state.competitor, votes),
-    [show, state.strengths, state.competitor, votes],
+    () => project(show, state.strengths, state.competitor, votes, freeVotes),
+    [show, state.strengths, state.competitor, votes, freeVotes],
   );
 
   const recommendations = useMemo(
     () => buildRecommendations(state, budgetUsd),
     [state, budgetUsd],
   );
-
-  useEffect(() => {
-    if (state.allocation > available) {
-      setState((previous) => ({ ...previous, allocation: available }));
-    }
-  }, [available, state.allocation, setState]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -53,7 +54,10 @@ export default function Home() {
       ...previous,
       free: {
         ...previous.free,
-        [platform]: Math.min(1_000_000, Math.max(0, Math.round(value))),
+        [platform]: Math.min(
+          MAX_WALLET_CREDITS,
+          Math.max(0, Math.round(value)),
+        ),
       },
     }));
   };
@@ -160,7 +164,11 @@ export default function Home() {
             onAllocationChange={(value) =>
               setState((previous) => ({
                 ...previous,
-                allocation: Math.min(available, Math.max(0, value)),
+                allocation: Math.min(
+                  available,
+                  MAX_ALLOCATION,
+                  Math.max(0, value),
+                ),
               }))
             }
             onStrengthChange={updateStrength}
@@ -185,14 +193,17 @@ export default function Home() {
                 return {
                   ...previous,
                   currency,
-                  budget: Math.round(converted * 100) / 100,
+                  budget: Math.min(
+                    MAX_BUDGET,
+                    Math.max(0, Math.round(converted * 100) / 100),
+                  ),
                 };
               })
             }
             onBudgetChange={(value) =>
               setState((previous) => ({
                 ...previous,
-                budget: Math.min(10_000, Math.max(0, value)),
+                budget: Math.min(MAX_BUDGET, Math.max(0, value)),
               }))
             }
             onFreeChange={updateFree}
@@ -204,7 +215,6 @@ export default function Home() {
             groupName={state.groupName}
             groupKey={state.groupKey}
             recommendations={recommendations}
-            allocatedVotes={votes}
           />
         )}
       </main>

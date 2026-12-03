@@ -3,10 +3,13 @@
 import { useEffect, useState } from "react";
 import {
   DEFAULT_STATE,
+  MAX_ALLOCATION,
+  MAX_BUDGET,
+  MAX_WALLET_CREDITS,
   PLATFORM_ORDER,
   PRESET_GROUPS,
   PRESET_GROUPS_BY_ID,
-  SHOWS_BY_ID,
+  SHOWS,
 } from "@/lib/data";
 import type { AppState, FreeCredits, StrengthKey } from "@/lib/types";
 
@@ -43,23 +46,33 @@ function mergeState(
   const free = PLATFORM_ORDER.reduce((accumulator, id) => {
     accumulator[id] = options.resetWallet
       ? DEFAULT_STATE.free[id]
-      : asNumber(parsed.free?.[id], DEFAULT_STATE.free[id], 0, 1_000_000);
+      : asNumber(
+          parsed.free?.[id],
+          DEFAULT_STATE.free[id],
+          0,
+          MAX_WALLET_CREDITS,
+        );
     return accumulator;
   }, {} as FreeCredits);
 
-  const storedName =
-    typeof parsed.groupName === "string" && parsed.groupName.trim()
-      ? parsed.groupName
-      : DEFAULT_STATE.groupName;
   const storedKey =
     typeof parsed.groupKey === "string" ? parsed.groupKey : undefined;
-  const preset = storedKey ? PRESET_GROUPS_BY_ID[storedKey] : undefined;
+  const isCustom = storedKey === "custom";
+  const rawName = typeof parsed.groupName === "string" ? parsed.groupName : "";
+  const storedName = rawName.trim()
+    ? rawName
+    : isCustom
+      ? ""
+      : DEFAULT_STATE.groupName;
+  const preset = storedKey
+    ? PRESET_GROUPS.find((group) => group.id === storedKey)
+    : undefined;
   const matchedPreset = PRESET_GROUPS.find(
     (group) => group.name.toLowerCase() === storedName.trim().toLowerCase(),
   );
   const group =
     preset ??
-    (storedKey === "custom"
+    (isCustom
       ? { id: "custom", name: storedName }
       : (matchedPreset ?? { id: "custom", name: storedName }));
 
@@ -74,16 +87,15 @@ function mergeState(
     groupName: group.name,
     groupKey: group.id,
     showId:
-      parsed.showId && SHOWS_BY_ID[parsed.showId]
-        ? parsed.showId
-        : DEFAULT_STATE.showId,
+      SHOWS.find((show) => show.id === parsed.showId)?.id ??
+      DEFAULT_STATE.showId,
     currency: parsed.currency === "EUR" ? "EUR" : "USD",
-    budget: asNumber(parsed.budget, DEFAULT_STATE.budget, 0, 10_000),
+    budget: asNumber(parsed.budget, DEFAULT_STATE.budget, 0, MAX_BUDGET),
     allocation: asNumber(
       parsed.allocation,
       DEFAULT_STATE.allocation,
       0,
-      2_000_000,
+      MAX_ALLOCATION,
     ),
     free,
     strengths: mergeStrengths(parsed.strengths, strengthsFallback),

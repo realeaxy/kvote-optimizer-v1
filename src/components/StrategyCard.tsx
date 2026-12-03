@@ -23,10 +23,15 @@ export const StrategyCard = forwardRef<
     groupName: string;
     best: ShowRecommendation;
     skips: ShowRecommendation[];
-    allocatedVotes: number;
   }
->(function StrategyCard({ groupName, best, skips, allocatedVotes }, ref) {
+>(function StrategyCard({ groupName, best, skips }, ref) {
   const status = best.projection.status;
+  const bestLabel =
+    status === "invest"
+      ? "Invest in"
+      : status === "push"
+        ? "Best target"
+        : "Least-bad target";
 
   return (
     <div
@@ -79,7 +84,7 @@ export const StrategyCard = forwardRef<
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[#F8F5F2]/35">
-              Invest in
+              {bestLabel}
             </p>
             <p className="mt-1 text-[14px] font-semibold leading-snug">
               {best.show.name}
@@ -98,20 +103,26 @@ export const StrategyCard = forwardRef<
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[#F8F5F2]/35">
-              Save budget
+              {skips.length > 0 ? "Save budget" : "Budget note"}
             </p>
             <p className="mt-1 text-[12.5px] leading-snug text-[#F8F5F2]/75">
-              {skips.map((item) => item.show.short).join(" · ")}
+              {skips.length > 0
+                ? skips.map((item) => item.show.short).join(" · ")
+                : "No clear skip this cycle"}
             </p>
           </div>
           <div className="shrink-0 text-right">
             <p className="text-[12px] font-semibold tabular-nums text-[#F8F5F2]/60">
-              {skips
-                .map((item) => `${item.projection.winProbability.toFixed(0)}%`)
-                .join(" · ")}
+              {skips.length > 0
+                ? skips
+                    .map(
+                      (item) => `${item.projection.winProbability.toFixed(0)}%`,
+                    )
+                    .join(" · ")
+                : "—"}
             </p>
             <p className="text-[9.5px] uppercase tracking-[0.12em] text-[#F8F5F2]/40">
-              skip
+              {skips.length > 0 ? "skip" : "hold"}
             </p>
           </div>
         </div>
@@ -123,7 +134,7 @@ export const StrategyCard = forwardRef<
             Vote drop
           </p>
           <p className="mt-0.5 text-[10.5px] font-semibold tabular-nums text-[#F8F5F2]/80">
-            {formatNumber(allocatedVotes)} votes
+            {formatNumber(best.votes)} votes
           </p>
         </div>
         <p className="text-[9px] uppercase tracking-[0.18em] text-[#F8F5F2]/35">

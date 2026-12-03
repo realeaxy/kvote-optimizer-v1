@@ -36,7 +36,7 @@ No backend, no login. Everything is stored in `localStorage`.
 - **Mnet Plus direct ads** — no saved credits; the 5 pre-vote ads + 1 live ad
   per day (6 votes) are applied automatically when M Countdown is selected.
 - **Monthly budget** — USD/EUR budget turns into a clearly labelled paid
-  top-up estimate for the selected show, kept separate from farmed credits.
+  top-up capacity for the selected show, kept separate from farmed credits.
 - **Show selector** — the six major shows with their scoring weights and a
   muted status dot (invest / push / blocked) in a responsive grid.
 - **Win simulator** — strength and pre-vote sliders for your group vs. the main
@@ -44,8 +44,11 @@ No backend, no login. Everything is stored in `localStorage`.
   smooth win probability estimate.
 - **Smart ROI advisor** — an editorial banner that tells you to invest, push,
   or save your budget, including the extra votes/budget needed to take 1st.
+  If the current budget cannot cover that gap, the banner says so instead of
+  suggesting an unaffordable spend.
 - **Strategy card** — a charcoal editorial PNG export for X/Twitter with your
-  group monogram and name, best show, shows to skip, probability and votes.
+  group monogram and name, the best target, any show below the blocked
+  threshold, probability and the best show's own vote drop.
 - **Responsive shell** — mobile bottom navigation and a full-width desktop and
   tablet workspace with a two-column dashboard.
 
@@ -65,12 +68,28 @@ Open [http://localhost:3000](http://localhost:3000).
 - `npm run start` — serve the production build
 - `npm run lint` — ESLint
 
-## Notes
+## Model notes
 
-Vote conversion rates, farming caps and competitor vote pools are set up for
-planning around the 2026 app routines. Paid top-up rates and strength indexes
-are illustrative estimates. This is a fan-made tool and is not affiliated with
-broadcasters or voting apps.
+- Win probability is a heuristic based on the show's scoring weights, your
+  category scores and the projected vote share. It is not a forecast.
+- The strategy card's best target is the show with the highest projected win
+  probability for your current vote drop. It is not a marginal-ROI calculation.
+- Wallet credits are converted at the app's pre-vote rate when the show has a
+  pre-vote category; live-only apps use their live rate. Mnet Plus direct ads
+  are 5 pre-vote + 1 live ad per day (6 votes) and are auto-applied only to
+  M Countdown.
+- The vote drop is simulated as one pool that affects the vote categories. It
+  is not split into pre-vote vs live-vote at category level.
+- The Show has no 2026 saveable wallet mapped, so its free-vote balance is 0
+  and it is funded by the paid top-up capacity.
+- Paid top-up rates, vote pools, competitor strengths and scoring weights are
+  planning estimates. This is a fan-made tool and is not affiliated with
+  broadcasters or voting apps.
+- Budget inputs are capped at 1,000 in the selected currency and wallet
+  credits at 1,000,000 per app so the simulator stays responsive.
+
+## Storage
 
 `localStorage` uses schema v3. Older demo wallet keys are ignored and reset to
-the current 2026 wallet defaults, while non-wallet settings are preserved.
+the current 2026 wallet defaults, while budget, group, show, vote drop and
+slider settings are preserved.

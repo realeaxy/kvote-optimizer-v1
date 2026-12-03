@@ -56,6 +56,7 @@ export function SimulatorTab({
   const votes = projection.votes;
   const paidVotes = Math.max(0, votes - freeVotes);
   const spendUsd = paidVotes / show.paidVotesPerUsd;
+  const voteSliderMax = Math.max(available, 1);
   const strengthFields = STRENGTH_FIELDS.filter(
     (field) =>
       field.key !== "preVote" ||
@@ -64,7 +65,12 @@ export function SimulatorTab({
 
   return (
     <div className="kv-fade space-y-5">
-      <StatusBanner projection={projection} currency={currency} />
+      <StatusBanner
+        projection={projection}
+        currency={currency}
+        available={available}
+        freeVotes={freeVotes}
+      />
 
       <ShowSelector
         recommendations={recommendations}
@@ -107,8 +113,8 @@ export function SimulatorTab({
               <RangeSlider
                 value={votes}
                 min={0}
-                max={Math.max(available, 1_000)}
-                step={100}
+                max={voteSliderMax}
+                step={1}
                 onChange={onAllocationChange}
                 ariaLabel="Your vote drop for this show"
                 tone="rose"
@@ -130,7 +136,7 @@ export function SimulatorTab({
               </div>
               <div className="rounded-xl border border-line bg-cream/60 px-3 py-2.5">
                 <p className="text-[9.5px] uppercase tracking-[0.13em] text-muted">
-                  Paid top-up
+                  Paid portion
                 </p>
                 <p className="mt-0.5 text-[13px] font-semibold tabular-nums">
                   {formatNumber(paidVotes)}
@@ -266,7 +272,7 @@ export function SimulatorTab({
             <div className="flex items-center justify-between gap-3">
               <Eyebrow>Where the points come from</Eyebrow>
               <span className="text-[10px] tabular-nums text-muted">
-                {projection.voteShare.toFixed(1)}% drop share
+                {projection.voteShare.toFixed(1)}% projected vote share
               </span>
             </div>
 

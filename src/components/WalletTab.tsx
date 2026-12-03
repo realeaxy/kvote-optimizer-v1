@@ -2,7 +2,7 @@
 
 import { Info, Megaphone, Minus, Plus, Wallet } from "lucide-react";
 import type { Currency, FreeCredits, PlatformId, Show } from "@/lib/types";
-import { PLATFORM_ORDER, PLATFORMS } from "@/lib/data";
+import { MAX_BUDGET, PLATFORM_ORDER, PLATFORMS } from "@/lib/data";
 import {
   budgetToVotes,
   platformLiveVotes,
@@ -42,6 +42,16 @@ export function WalletTab({
     return total + (platform.saveable ? 0 : (platform.directDailyVotes ?? 0));
   }, 0);
   const walletVotes = Math.max(0, freeVotes - directVotes);
+  const saveableWallets = show.wallets.filter(
+    (id) => PLATFORMS[id].saveable,
+  ).length;
+  const directWallets = show.wallets.length - saveableWallets;
+  const walletBadge =
+    saveableWallets > 0
+      ? `${saveableWallets} wallet${saveableWallets > 1 ? "s" : ""}`
+      : directWallets > 0
+        ? "Direct only"
+        : "No wallet";
   const walletNames =
     show.wallets.map((id) => PLATFORMS[id].name).join(" + ") ||
     "No saveable wallet";
@@ -81,7 +91,7 @@ export function WalletTab({
                 type="number"
                 inputMode="decimal"
                 min={0}
-                max={1000}
+                max={MAX_BUDGET}
                 step={5}
                 value={budget === 0 ? "" : budget}
                 onChange={(event) => {
@@ -101,17 +111,20 @@ export function WalletTab({
 
             <div className="mt-4">
               <RangeSlider
-                value={Math.min(budget, 300)}
+                value={budget}
                 min={0}
-                max={300}
+                max={MAX_BUDGET}
                 step={5}
                 onChange={onBudgetChange}
                 ariaLabel="Adjust monthly budget"
                 tone="rose"
               />
               <div className="mt-1 flex justify-between text-[10px] text-muted">
-                <span>$0</span>
-                <span>$300</span>
+                <span>{SYMBOLS[currency]}0</span>
+                <span>
+                  {SYMBOLS[currency]}
+                  {formatNumber(MAX_BUDGET)}
+                </span>
               </div>
             </div>
           </Card>
@@ -135,9 +148,7 @@ export function WalletTab({
                 </p>
               </div>
               <span className="shrink-0 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.13em] text-white/70">
-                {show.wallets.length
-                  ? `${show.wallets.length} wallet${show.wallets.length > 1 ? "s" : ""}`
-                  : "No wallet"}
+                {walletBadge}
               </span>
             </div>
 
@@ -166,7 +177,7 @@ export function WalletTab({
               )}
               <div className="text-right">
                 <p className="text-[9px] uppercase tracking-[0.13em] text-white/45">
-                  Paid top-up
+                  Paid capacity
                 </p>
                 <p className="mt-0.5 text-[13px] font-semibold tabular-nums">
                   {formatNumber(paidVotes)}
@@ -221,7 +232,7 @@ export function WalletTab({
             <p>
               No 2026 saveable wallet is linked to {show.name}. Free votes are 0
               for this show; your vote drop is funded by the paid top-up
-              estimate.
+              capacity.
             </p>
           </div>
         )}
@@ -231,9 +242,9 @@ export function WalletTab({
         <Card className="p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <Eyebrow>Paid top-up estimate</Eyebrow>
+              <Eyebrow>Paid top-up capacity</Eyebrow>
               <p className="mt-1 text-[12px] text-muted">
-                Extra votes funded by your budget for {show.short}.
+                Votes your full budget can buy for {show.short}.
               </p>
             </div>
             <Wallet
@@ -250,8 +261,9 @@ export function WalletTab({
             </span>
           </p>
           <p className="mt-2 text-[10.5px] text-muted">
-            {formatMoney(budgetUsd, currency)} at ~{show.paidVotesPerUsd} votes
-            / $1.
+            {formatMoney(budgetUsd, currency)}
+            {currency === "EUR" && ` (≈ ${formatMoney(budgetUsd, "USD")})`} at ~
+            {show.paidVotesPerUsd} votes / $1.
           </p>
           <p className="mt-3 text-[9.5px] leading-relaxed text-muted">
             Paid pack pricing varies by platform; this top-up is a planning
@@ -444,19 +456,25 @@ function DirectWalletCard({
           <p className="text-[8.5px] uppercase tracking-[0.13em] text-muted">
             Pre
           </p>
-          <p className="mt-0.5 text-[15px] font-semibold tabular-nums">5</p>
+          <p className="mt-0.5 text-[15px] font-semibold tabular-nums">
+            {platform.directPreVotes ?? 0}
+          </p>
         </div>
         <div>
           <p className="text-[8.5px] uppercase tracking-[0.13em] text-muted">
             Live
           </p>
-          <p className="mt-0.5 text-[15px] font-semibold tabular-nums">1</p>
+          <p className="mt-0.5 text-[15px] font-semibold tabular-nums">
+            {platform.directLiveVotes ?? 0}
+          </p>
         </div>
         <div className="text-right">
           <p className="text-[8.5px] uppercase tracking-[0.13em] text-muted">
             Daily
           </p>
-          <p className="mt-0.5 text-[15px] font-semibold tabular-nums">6</p>
+          <p className="mt-0.5 text-[15px] font-semibold tabular-nums">
+            {platform.directDailyVotes ?? 0}
+          </p>
         </div>
       </div>
 

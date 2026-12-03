@@ -14,38 +14,59 @@ const ICONS = {
 export function StatusBanner({
   projection,
   currency,
+  available,
+  freeVotes,
 }: {
   projection: Projection;
   currency: Currency;
+  available: number;
+  freeVotes: number;
 }) {
   const meta = STATUS_META[projection.status];
   const Icon = ICONS[projection.status];
   const extraVotes =
     projection.extraVotes > 0
-      ? Math.max(100, Math.round(projection.extraVotes / 100) * 100)
+      ? Math.ceil(projection.extraVotes / 100) * 100
       : 0;
+  const headroom = Math.max(0, available - projection.votes);
+  const unusedFreeVotes = Math.max(0, freeVotes - projection.votes);
+  const paidExtraVotes = Math.max(0, extraVotes - unusedFreeVotes);
+  const extraCostUsd = paidExtraVotes / projection.show.paidVotesPerUsd;
+  const canCoverWithPlan = extraVotes > 0 && extraVotes <= headroom;
 
   let title = "Invest in this show";
   let message = "";
 
   if (projection.status === "blocked") {
-    title = "Skip this show";
-    message = `Save your budget for next week — the competitor has an insurmountable digital lead on ${projection.show.name}.`;
+    title = "No realistic path with this plan";
+    message = `The rival's structural lead on ${projection.show.name} leaves little room for your current drop. Save your budget for a stronger show, or check the strategy card for the least-bad target.`;
   } else if (projection.status === "push") {
-    title = "Close the gap";
     if (projection.requiredVotes === null) {
-      message = `A full vote push may still not flip ${projection.show.name}. The rival's lead is structural — reallocating to a stronger show is the higher-ROI move.`;
-    } else if (extraVotes > 0) {
-      message = `Add ~${formatNumber(extraVotes)} votes (${formatMoney(
-        projection.extraCostUsd,
-        currency,
-      )}) beyond this plan to take 1st on ${projection.show.name}.`;
-    } else {
+      title = "A full push may not be enough";
+      message = `Even a maximum vote drop may not flip ${projection.show.name}. If another show is above the push threshold, reallocating there is the higher-ROI move.`;
+    } else if (projection.gap >= 0) {
+      title = "Protect your lead";
       message = `You are projected 1st on ${projection.show.name}. Hold your lead and avoid overspending on extra votes.`;
+    } else if (!canCoverWithPlan) {
+      const cost =
+        extraCostUsd > 0
+          ? ` (~${formatMoney(extraCostUsd, currency)} paid)`
+          : "";
+      title = "Out of reach with this budget";
+      message = `Taking 1st needs ~${formatNumber(extraVotes)} extra votes${cost}. Your current plan has only ${formatNumber(headroom)} votes of headroom, so raise the budget or pick another show.`;
+    } else {
+      const cost =
+        extraCostUsd > 0
+          ? ` (~${formatMoney(extraCostUsd, currency)} paid)`
+          : "";
+      const freeNote =
+        extraCostUsd > 0 ? "" : " Your saved free votes cover it.";
+      title = "Close the gap";
+      message = `Add ~${formatNumber(extraVotes)} votes${cost} beyond this plan to take 1st on ${projection.show.name}.${freeNote}`;
     }
   } else {
     title = "Invest in this show";
-    message = `Optimal impact for your budget. Your current plan clears the rival by ${Math.abs(
+    message = `Strong position for this budget. Your current plan clears the rival by ${Math.abs(
       projection.gap,
     ).toFixed(1)} weighted points.`;
   }
