@@ -86,6 +86,19 @@ export function availableVotes(
   return freeVotesForShow(free, show) + budgetToVotes(usd, show);
 }
 
+const VOTE_DROP_BOOST = 20;
+
+function baselineLiveVoteShare(
+  strengths: Record<StrengthKey, number>,
+  competitor: Record<StrengthKey, number>,
+): number {
+  const you = (strengths.digital + strengths.sns + strengths.preVote) / 3;
+  const rival =
+    (competitor.digital + competitor.sns + competitor.preVote) / 3;
+  const total = you + rival;
+  return total > 0 ? (you / total) * 100 : 50;
+}
+
 function categoryValue(
   key: CategoryKey,
   strengths: Record<StrengthKey, number>,
@@ -101,13 +114,20 @@ function categoryValue(
   if (PRE_VOTE_CATEGORIES.includes(key)) {
     // The known pre-vote index is the base; the planned vote drop adds
     // up to +20 index points when the end-of-pre-vote window closes.
-    const voteBoost = (20 * voteShare) / 100;
+    const voteBoost = (VOTE_DROP_BOOST * voteShare) / 100;
     return side === "you"
       ? Math.min(100, strengths.preVote + voteBoost)
       : competitor.preVote;
   }
   if (key === "liveVote") {
-    return side === "you" ? voteShare : 100 - voteShare;
+    // A zero drop must not hand the rival 100% of the live vote. Start
+    // from the fandom/pre-vote baseline, then add a bounded drop boost.
+    const liveShare = Math.min(
+      100,
+      baselineLiveVoteShare(strengths, competitor) +
+        (VOTE_DROP_BOOST * voteShare) / 100,
+    );
+    return side === "you" ? liveShare : 100 - liveShare;
   }
   if (VOTE_CATEGORIES.includes(key)) {
     return side === "you" ? voteShare : 100 - voteShare;

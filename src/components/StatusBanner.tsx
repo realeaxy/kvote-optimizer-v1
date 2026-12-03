@@ -44,7 +44,10 @@ export function StatusBanner({
     if (projection.requiredVotes === null) {
       title = "A full push may not be enough";
       message = `Even a maximum vote drop may not flip ${projection.show.name}. If another show is above the push threshold, reallocating there is the higher-ROI move.`;
-    } else if (projection.gap >= 0) {
+    } else if (Math.abs(projection.gap) <= 0.05) {
+      title = "Neck and neck";
+      message = `Your plan is level with the rival on ${projection.show.name}. A small vote push would break the tie.`;
+    } else if (projection.gap > 0) {
       title = "Protect your lead";
       message = `You are projected 1st on ${projection.show.name}. Hold your lead and avoid overspending on extra votes.`;
     } else if (!canCoverWithPlan) {

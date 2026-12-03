@@ -272,7 +272,7 @@ export function SimulatorTab({
             <div className="flex items-center justify-between gap-3">
               <Eyebrow>Where the points come from</Eyebrow>
               <span className="text-[10px] tabular-nums text-muted">
-                {projection.voteShare.toFixed(1)}% projected vote share
+                {projection.voteShare.toFixed(1)}% drop share
               </span>
             </div>
 
@@ -313,8 +313,9 @@ export function SimulatorTab({
               />
               <p>
                 Pre-vote categories start from the known pre-vote score and add
-                your vote drop. Live vote uses your projected share; broadcast,
-                on-air and committee follow overall fandom strength.
+                your vote drop. Live vote starts from your fandom/pre-vote
+                baseline and adds a bounded drop boost; broadcast, on-air and
+                committee follow overall fandom strength.
               </p>
             </div>
           </Card>
