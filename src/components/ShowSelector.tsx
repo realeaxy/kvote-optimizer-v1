@@ -21,6 +21,9 @@ export function ShowSelector({
     CategoryKey,
     number,
   ][];
+  const walletNames =
+    active.show.wallets.map((id) => PLATFORMS[id].name).join(" + ") ||
+    "No wallet";
 
   return (
     <section aria-label="Target show">
@@ -81,7 +84,7 @@ export function ShowSelector({
         <div className="flex items-center justify-between gap-3">
           <p className="text-[12px] font-semibold">Official scoring weights</p>
           <p className="text-[10.5px] text-muted">
-            {active.show.name} · {PLATFORMS[active.show.platform].name}
+            {active.show.name} · {walletNames}
           </p>
         </div>
 

@@ -28,20 +28,60 @@ export function fromUsd(usd: number, currency: Currency): number {
   return currency === "USD" ? usd : usd * EUR_PER_USD;
 }
 
-export function budgetToVotes(usd: number, platform: PlatformId): number {
-  return Math.max(0, Math.floor(usd * PLATFORMS[platform].votesPerUsd));
+export function budgetToVotes(usd: number, show: Show): number {
+  return Math.max(0, Math.floor(usd * show.paidVotesPerUsd));
 }
 
-export function totalFreeCredits(free: Record<PlatformId, number>): number {
-  return Object.values(free).reduce((sum, value) => sum + value, 0);
+export function platformPreVotes(
+  platform: PlatformId,
+  credits: number,
+): number {
+  const cost = PLATFORMS[platform].preVoteCost;
+  return cost ? Math.max(0, Math.floor(credits / cost)) : 0;
+}
+
+export function platformLiveVotes(
+  platform: PlatformId,
+  credits: number,
+): number {
+  const cost = PLATFORMS[platform].liveVoteCost;
+  return cost ? Math.max(0, Math.floor(credits / cost)) : 0;
+}
+
+export function freeVotesForShow(
+  free: Record<PlatformId, number>,
+  show: Show,
+): number {
+  const hasPreVote = PRE_VOTE_CATEGORIES.some(
+    (key) => show.weights[key] !== undefined,
+  );
+
+  return show.wallets.reduce((total, id) => {
+    const platform = PLATFORMS[id];
+    if (!platform.saveable) {
+      return total + (platform.directDailyVotes ?? 0);
+    }
+
+    const credits = free[id] ?? 0;
+    if (hasPreVote && platform.preVoteCost) {
+      return total + Math.floor(credits / platform.preVoteCost);
+    }
+    if (platform.liveVoteCost) {
+      return total + Math.floor(credits / platform.liveVoteCost);
+    }
+    if (platform.preVoteCost) {
+      return total + Math.floor(credits / platform.preVoteCost);
+    }
+    return total;
+  }, 0);
 }
 
 export function availableVotes(
   free: Record<PlatformId, number>,
   usd: number,
-  platform: PlatformId,
+  show: Show,
 ): number {
-  return totalFreeCredits(free) + budgetToVotes(usd, platform);
+  return freeVotesForShow(free, show) + budgetToVotes(usd, show);
 }
 
 function categoryValue(
@@ -179,8 +219,7 @@ export function project(
   );
   const extraVotes =
     requiredVotes === null ? 0 : Math.max(0, requiredVotes - votes);
-  const extraCostUsd =
-    extraVotes > 0 ? extraVotes / PLATFORMS[show.platform].votesPerUsd : 0;
+  const extraCostUsd = extraVotes > 0 ? extraVotes / show.paidVotesPerUsd : 0;
 
   const rows = (Object.entries(show.weights) as [CategoryKey, number][]).map(
     ([key, weight]) => {
@@ -240,7 +279,7 @@ export function buildRecommendations(
   usd: number,
 ): ShowRecommendation[] {
   return SHOWS.map((show) => {
-    const available = availableVotes(state.free, usd, show.platform);
+    const available = availableVotes(state.free, usd, show);
     const votes = Math.min(state.allocation, available);
     return {
       show,

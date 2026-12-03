@@ -10,7 +10,8 @@ import {
 } from "@/lib/data";
 import type { AppState, FreeCredits, StrengthKey } from "@/lib/types";
 
-const STORAGE_KEY = "kvote-optimizer:v2";
+const STORAGE_KEY = "kvote-optimizer:v3";
+const LEGACY_KEYS = ["kvote-optimizer:v2", "kvote-optimizer:v1"];
 
 function asNumber(
   value: unknown,
@@ -35,14 +36,14 @@ function mergeStrengths(
   };
 }
 
-function mergeState(parsed: Partial<AppState>): AppState {
+function mergeState(
+  parsed: Partial<AppState>,
+  options: { resetWallet?: boolean } = {},
+): AppState {
   const free = PLATFORM_ORDER.reduce((accumulator, id) => {
-    accumulator[id] = asNumber(
-      parsed.free?.[id],
-      DEFAULT_STATE.free[id],
-      0,
-      1_000_000,
-    );
+    accumulator[id] = options.resetWallet
+      ? DEFAULT_STATE.free[id]
+      : asNumber(parsed.free?.[id], DEFAULT_STATE.free[id], 0, 1_000_000);
     return accumulator;
   }, {} as FreeCredits);
 
@@ -96,9 +97,22 @@ export function usePersistentState() {
 
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const current = window.localStorage.getItem(STORAGE_KEY);
+      const legacy = current
+        ? null
+        : LEGACY_KEYS.map((key) => window.localStorage.getItem(key)).find(
+            (value) => Boolean(value),
+          );
+      const raw = current ?? legacy;
+
       if (raw) {
-        setState(mergeState(JSON.parse(raw) as Partial<AppState>));
+        // v3 introduces the 2026 wallet currencies. Non-wallet settings are
+        // preserved; legacy wallet keys are reset to the new defaults.
+        setState(
+          mergeState(JSON.parse(raw) as Partial<AppState>, {
+            resetWallet: !current,
+          }),
+        );
       }
     } catch {
       // Corrupt or unavailable storage — keep the demo defaults.

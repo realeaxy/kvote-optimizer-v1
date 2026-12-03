@@ -1,18 +1,14 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { Vote } from "lucide-react";
-import {
-  EUR_PER_USD,
-  PRESET_GROUPS_BY_ID,
-  SHOWS_BY_ID,
-} from "@/lib/data";
+import { EUR_PER_USD, PRESET_GROUPS_BY_ID, SHOWS_BY_ID } from "@/lib/data";
 import {
   availableVotes,
   buildRecommendations,
+  freeVotesForShow,
   project,
   toUsd,
-  totalFreeCredits,
 } from "@/lib/engine";
 import type { Currency, PlatformId, StrengthKey, TabId } from "@/lib/types";
 import { usePersistentState } from "@/hooks/usePersistentState";
@@ -27,9 +23,9 @@ export default function Home() {
   const [tab, setTab] = useState<TabId>("simulator");
 
   const budgetUsd = toUsd(state.budget, state.currency);
-  const freeTotal = totalFreeCredits(state.free);
   const show = SHOWS_BY_ID[state.showId];
-  const available = availableVotes(state.free, budgetUsd, show.platform);
+  const freeVotes = freeVotesForShow(state.free, show);
+  const available = availableVotes(state.free, budgetUsd, show);
   const votes = Math.min(state.allocation, available);
 
   const projection = useMemo(
@@ -141,7 +137,7 @@ export default function Home() {
               V1
             </span>
             <p className="text-[9.5px] font-medium uppercase tracking-[0.16em] text-muted">
-              December 2026 · Music show cycle
+              December 2026 ┬À Music show cycle
             </p>
           </div>
         </div>
@@ -153,7 +149,7 @@ export default function Home() {
             projection={projection}
             recommendations={recommendations}
             available={available}
-            freeTotal={freeTotal}
+            freeVotes={freeVotes}
             currency={state.currency}
             groupName={state.groupName.trim() || "Custom group"}
             strengths={state.strengths}
@@ -177,7 +173,7 @@ export default function Home() {
             budget={state.budget}
             budgetUsd={budgetUsd}
             free={state.free}
-            freeTotal={freeTotal}
+            freeVotes={freeVotes}
             show={show}
             onCurrencyChange={(currency: Currency) =>
               setState((previous) => {
@@ -214,7 +210,7 @@ export default function Home() {
       </main>
 
       <footer className="mt-8 pb-1 text-center text-[9.5px] leading-relaxed text-muted md:mt-10">
-        Fan-made planning tool · Illustrative estimates, not affiliated with
+        Fan-made planning tool ┬À Illustrative estimates, not affiliated with
         broadcasters or voting apps.
       </footer>
 

@@ -1,8 +1,13 @@
 "use client";
 
-import { Minus, Plus, Wallet } from "lucide-react";
+import { Info, Megaphone, Minus, Plus, Wallet } from "lucide-react";
 import type { Currency, FreeCredits, PlatformId, Show } from "@/lib/types";
 import { PLATFORM_ORDER, PLATFORMS } from "@/lib/data";
+import {
+  budgetToVotes,
+  platformLiveVotes,
+  platformPreVotes,
+} from "@/lib/engine";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { Card, Eyebrow, Segmented } from "./ui";
 import { RangeSlider } from "./RangeSlider";
@@ -14,7 +19,7 @@ export function WalletTab({
   budget,
   budgetUsd,
   free,
-  freeTotal,
+  freeVotes,
   show,
   onCurrencyChange,
   onBudgetChange,
@@ -24,21 +29,32 @@ export function WalletTab({
   budget: number;
   budgetUsd: number;
   free: FreeCredits;
-  freeTotal: number;
+  freeVotes: number;
   show: Show;
   onCurrencyChange: (currency: Currency) => void;
   onBudgetChange: (value: number) => void;
   onFreeChange: (platform: PlatformId, value: number) => void;
 }) {
-  const selectedPlatform = PLATFORMS[show.platform];
-  const paidVotes = Math.floor(budgetUsd * selectedPlatform.votesPerUsd);
+  const paidVotes = budgetToVotes(budgetUsd, show);
   const otherCurrency: Currency = currency === "USD" ? "EUR" : "USD";
+  const directVotes = show.wallets.reduce((total, id) => {
+    const platform = PLATFORMS[id];
+    return total + (platform.saveable ? 0 : (platform.directDailyVotes ?? 0));
+  }, 0);
+  const walletVotes = Math.max(0, freeVotes - directVotes);
+  const walletNames =
+    show.wallets.map((id) => PLATFORMS[id].name).join(" + ") ||
+    "No saveable wallet";
+  const orderedPlatforms = [...PLATFORM_ORDER].sort(
+    (a, b) =>
+      Number(show.wallets.includes(b)) - Number(show.wallets.includes(a)),
+  );
 
   return (
-    <div className="kv-fade">
-      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-12 md:items-start">
-        <div className="md:col-start-1 md:row-start-1 lg:col-span-5 lg:col-start-1 lg:row-start-1">
-          <Card className="p-5">
+    <div className="kv-fade space-y-5">
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-12 lg:items-start">
+        <div className="lg:col-span-5">
+          <Card className="h-full p-5">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <Eyebrow>Monthly budget</Eyebrow>
@@ -80,7 +96,7 @@ export function WalletTab({
 
             <p className="mt-2 text-[11px] text-muted">
               ≈ {formatMoney(budgetUsd, otherCurrency)} in {otherCurrency} ·
-              calculations run in USD
+              paid top-up uses USD estimates
             </p>
 
             <div className="mt-4">
@@ -101,164 +117,56 @@ export function WalletTab({
           </Card>
         </div>
 
-        <div className="md:col-start-2 md:row-start-1 lg:col-span-7 lg:col-start-6 lg:row-start-1">
-          <Card className="p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <Eyebrow>Free vote wallet</Eyebrow>
-                <p className="mt-1 text-[12px] text-muted">
-                  Credits already collected across your apps.
-                </p>
-              </div>
-              <span className="shrink-0 whitespace-nowrap rounded-full border border-line bg-cream px-2.5 py-1 text-[10px] font-semibold tabular-nums text-muted">
-                {formatNumber(freeTotal)} total
-              </span>
-            </div>
-
-            <div className="mt-3 divide-y divide-line/70">
-              {PLATFORM_ORDER.map((id) => {
-                const platform = PLATFORMS[id];
-                return (
-                  <div
-                    key={id}
-                    className="flex items-center justify-between gap-2 py-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-[12.5px] font-semibold">
-                        {platform.name}
-                      </p>
-                      <p className="truncate text-[10px] text-muted">
-                        {platform.app} · free credits
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        aria-label={`Decrease ${platform.name} credits`}
-                        onClick={() => onFreeChange(id, free[id] - 100)}
-                        className="grid h-9 w-9 place-items-center rounded-full border border-line bg-cream text-ink transition hover:border-ink/20 active:scale-95"
-                      >
-                        <Minus size={13} strokeWidth={1.9} />
-                      </button>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        step={100}
-                        value={free[id] === 0 ? "" : free[id]}
-                        onChange={(event) => {
-                          const next = Number(event.target.value);
-                          onFreeChange(
-                            id,
-                            Number.isFinite(next) ? Math.max(0, next) : 0,
-                          );
-                        }}
-                        aria-label={`${platform.name} free credits`}
-                        className="h-10 w-[80px] rounded-xl border border-line bg-cream px-1 text-center text-[16px] font-medium tabular-nums outline-none transition focus:border-rose/60"
-                        placeholder="0"
-                      />
-                      <button
-                        type="button"
-                        aria-label={`Increase ${platform.name} credits`}
-                        onClick={() => onFreeChange(id, free[id] + 100)}
-                        className="grid h-9 w-9 place-items-center rounded-full border border-line bg-cream text-ink transition hover:border-ink/20 active:scale-95"
-                      >
-                        <Plus size={13} strokeWidth={1.9} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
-        </div>
-
-        <div className="md:col-start-2 md:row-start-2 lg:col-span-7 lg:col-start-6 lg:row-start-2">
-          <Card className="p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <Eyebrow>What your budget buys</Eyebrow>
-                <p className="mt-1 text-[12px] text-muted">
-                  Estimated paid votes at demo conversion rates.
-                </p>
-              </div>
-              <Wallet
-                size={16}
-                strokeWidth={1.6}
-                className="mt-0.5 text-muted"
-              />
-            </div>
-
-            <div className="mt-3 space-y-1.5">
-              {PLATFORM_ORDER.map((id) => {
-                const platform = PLATFORMS[id];
-                const votes = Math.floor(budgetUsd * platform.votesPerUsd);
-                const isSelected = id === show.platform;
-                return (
-                  <div
-                    key={id}
-                    className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 ${
-                      isSelected
-                        ? "border border-line bg-cream"
-                        : "border border-transparent"
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <p className="truncate text-[12px] font-semibold">
-                          {platform.name}
-                        </p>
-                        {isSelected && (
-                          <span className="rounded-full bg-surface px-1.5 py-0.5 text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">
-                            {show.short}
-                          </span>
-                        )}
-                      </div>
-                      <p className="truncate text-[10px] text-muted">
-                        {platform.app} · {platform.votesPerUsd} votes / $1
-                      </p>
-                    </div>
-                    <p className="shrink-0 text-[13px] font-semibold tabular-nums">
-                      {formatNumber(votes)}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
-        </div>
-
-        <div className="md:col-start-1 md:row-start-2 lg:col-span-5 lg:col-start-1 lg:row-start-2">
-          <div className="rounded-2xl bg-ink p-5 text-white shadow-[0_18px_40px_-30px_rgba(37,35,35,0.9)]">
+        <div className="lg:col-span-7">
+          <div className="flex h-full flex-col justify-between rounded-2xl bg-ink p-5 text-white shadow-[0_18px_40px_-30px_rgba(37,35,35,0.9)]">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-white/50">
                   Available for {show.short}
                 </p>
                 <p className="mt-2 text-[36px] font-semibold leading-none tracking-tight tabular-nums">
-                  {formatNumber(freeTotal + paidVotes)}
+                  {formatNumber(freeVotes + paidVotes)}
                   <span className="ml-1.5 text-[12px] font-medium text-white/50">
                     votes
                   </span>
                 </p>
+                <p className="mt-2 truncate text-[10px] text-white/45">
+                  {walletNames}
+                </p>
               </div>
-              <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[9.5px] font-semibold uppercase tracking-[0.13em] text-white/70">
-                {selectedPlatform.name}
+              <span className="shrink-0 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.13em] text-white/70">
+                {show.wallets.length
+                  ? `${show.wallets.length} wallet${show.wallets.length > 1 ? "s" : ""}`
+                  : "No wallet"}
               </span>
             </div>
 
-            <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/10 pt-4">
+            <div
+              className={`mt-5 grid gap-3 border-t border-white/10 pt-4 ${
+                directVotes > 0 ? "grid-cols-3" : "grid-cols-2"
+              }`}
+            >
               <div>
-                <p className="text-[9.5px] uppercase tracking-[0.13em] text-white/45">
-                  Free
+                <p className="text-[9px] uppercase tracking-[0.13em] text-white/45">
+                  Wallet votes
                 </p>
                 <p className="mt-0.5 text-[13px] font-semibold tabular-nums">
-                  {formatNumber(freeTotal)}
+                  {formatNumber(walletVotes)}
                 </p>
               </div>
+              {directVotes > 0 && (
+                <div>
+                  <p className="text-[9px] uppercase tracking-[0.13em] text-white/45">
+                    Direct ads
+                  </p>
+                  <p className="mt-0.5 text-[13px] font-semibold tabular-nums">
+                    {formatNumber(directVotes)}
+                  </p>
+                </div>
+              )}
               <div className="text-right">
-                <p className="text-[9.5px] uppercase tracking-[0.13em] text-white/45">
-                  Purchased
+                <p className="text-[9px] uppercase tracking-[0.13em] text-white/45">
+                  Paid top-up
                 </p>
                 <p className="mt-0.5 text-[13px] font-semibold tabular-nums">
                   {formatNumber(paidVotes)}
@@ -269,9 +177,293 @@ export function WalletTab({
         </div>
       </div>
 
-      <p className="mt-5 px-1 text-[10px] leading-relaxed text-muted">
-        Conversion rates and competitor vote pools are illustrative demo
-        estimates for planning, not official broadcaster figures.
+      <section>
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <Eyebrow>Free vote wallet</Eyebrow>
+            <p className="mt-1 text-[12px] text-muted">
+              Credits saved for {show.short}. Only linked apps count.
+            </p>
+          </div>
+          <span className="shrink-0 whitespace-nowrap rounded-full border border-line bg-cream px-2.5 py-1 text-[10px] font-semibold tabular-nums text-muted">
+            {formatNumber(freeVotes)} free votes
+          </span>
+        </div>
+
+        <div className="mt-3 grid auto-rows-fr gap-3 sm:grid-cols-2">
+          {orderedPlatforms.map((id) =>
+            id === "mnetplus" ? (
+              <DirectWalletCard
+                key={id}
+                isRelevant={show.wallets.includes(id)}
+                showShort={show.short}
+              />
+            ) : (
+              <WalletCard
+                key={id}
+                id={id}
+                credits={free[id] ?? 0}
+                isRelevant={show.wallets.includes(id)}
+                onChange={(value) => onFreeChange(id, value)}
+              />
+            ),
+          )}
+        </div>
+
+        {show.wallets.length === 0 && (
+          <div className="mt-3 flex items-start gap-2 rounded-2xl border border-line bg-cream/60 p-4 text-[10.5px] leading-relaxed text-muted">
+            <Info
+              size={13}
+              strokeWidth={1.75}
+              className="mt-0.5 shrink-0"
+              aria-hidden="true"
+            />
+            <p>
+              No 2026 saveable wallet is linked to {show.name}. Free votes are 0
+              for this show; your vote drop is funded by the paid top-up
+              estimate.
+            </p>
+          </div>
+        )}
+      </section>
+
+      <div className="grid gap-5 md:grid-cols-2">
+        <Card className="p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <Eyebrow>Paid top-up estimate</Eyebrow>
+              <p className="mt-1 text-[12px] text-muted">
+                Extra votes funded by your budget for {show.short}.
+              </p>
+            </div>
+            <Wallet
+              size={16}
+              strokeWidth={1.6}
+              className="mt-0.5 text-muted"
+              aria-hidden="true"
+            />
+          </div>
+          <p className="mt-4 text-[30px] font-semibold leading-none tracking-tight tabular-nums">
+            {formatNumber(paidVotes)}
+            <span className="ml-1.5 text-[12px] font-medium tracking-normal text-muted">
+              votes
+            </span>
+          </p>
+          <p className="mt-2 text-[10.5px] text-muted">
+            {formatMoney(budgetUsd, currency)} at ~{show.paidVotesPerUsd} votes
+            / $1.
+          </p>
+          <p className="mt-3 text-[9.5px] leading-relaxed text-muted">
+            Paid pack pricing varies by platform; this top-up is a planning
+            estimate and stays separate from your saved wallet credits.
+          </p>
+        </Card>
+
+        <Card className="p-5">
+          <div className="flex items-start gap-2.5">
+            <Info
+              size={14}
+              strokeWidth={1.75}
+              className="mt-0.5 shrink-0 text-muted"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="text-[11px] font-semibold">How free votes count</p>
+              <p className="mt-1 text-[10.5px] leading-relaxed text-muted">
+                Wallet credits are converted at each app&apos;s pre-vote rate
+                where the show has a pre-vote. Live-only apps use their live
+                rate. Mnet Plus adds 6 daily direct ad votes only when M
+                Countdown is selected.
+              </p>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <p className="px-1 text-[10px] leading-relaxed text-muted">
+        Wallet conversions and farming caps follow the 2026 app routines.
+        Competitor vote pools and paid top-up rates are planning estimates.
+      </p>
+    </div>
+  );
+}
+
+function WalletCard({
+  id,
+  credits,
+  isRelevant,
+  onChange,
+}: {
+  id: PlatformId;
+  credits: number;
+  isRelevant: boolean;
+  onChange: (value: number) => void;
+}) {
+  const platform = PLATFORMS[id];
+  const preVotes = platformPreVotes(id, credits);
+  const liveVotes = platformLiveVotes(id, credits);
+
+  return (
+    <div
+      className={`flex h-full flex-col rounded-2xl border bg-surface p-4 shadow-[0_1px_2px_rgba(37,35,35,0.03)] transition ${
+        isRelevant ? "border-rose/35" : "border-line"
+      }`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="truncate text-[13px] font-semibold">{platform.name}</p>
+          <p className="truncate text-[9.5px] text-muted">{platform.venue}</p>
+        </div>
+        {isRelevant && (
+          <span className="shrink-0 rounded-full border border-rose/25 bg-powder/25 px-2 py-0.5 text-[8px] font-semibold uppercase tracking-[0.1em] text-ink">
+            Used now
+          </span>
+        )}
+      </div>
+
+      <div className="mt-2 space-y-0.5 text-[9px] leading-relaxed text-muted">
+        {platform.preVoteCost !== null && (
+          <p>
+            {platform.preVoteCost} {platform.currency} = 1 pre-vote
+          </p>
+        )}
+        {platform.liveVoteCost !== null && (
+          <p>
+            {platform.liveVoteCost} {platform.currency} = 1 live vote
+          </p>
+        )}
+      </div>
+
+      <div className="mt-3 rounded-xl border border-line bg-cream/60 p-2.5">
+        <p className="text-[8.5px] font-semibold uppercase tracking-[0.13em] text-muted">
+          {platform.currency}
+        </p>
+        <div className="mt-1.5 flex items-center gap-1">
+          <button
+            type="button"
+            aria-label={`Decrease ${platform.name} ${platform.currency}`}
+            onClick={() => onChange(Math.max(0, credits - platform.creditStep))}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition hover:border-ink/20 active:scale-95"
+          >
+            <Minus size={13} strokeWidth={1.9} />
+          </button>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            step={1}
+            value={credits === 0 ? "" : credits}
+            onChange={(event) => {
+              const next = Number(event.target.value);
+              onChange(Number.isFinite(next) ? Math.max(0, next) : 0);
+            }}
+            onFocus={(event) => event.target.select()}
+            aria-label={`${platform.name} ${platform.currency}`}
+            className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface px-1 text-center text-[16px] font-medium tabular-nums outline-none transition focus:border-rose/60"
+            placeholder="0"
+          />
+          <button
+            type="button"
+            aria-label={`Increase ${platform.name} ${platform.currency}`}
+            onClick={() => onChange(credits + platform.creditStep)}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition hover:border-ink/20 active:scale-95"
+          >
+            <Plus size={13} strokeWidth={1.9} />
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-2.5">
+        <div>
+          <p className="text-[8.5px] uppercase tracking-[0.13em] text-muted">
+            Pre-votes
+          </p>
+          <p className="mt-0.5 text-[15px] font-semibold tabular-nums">
+            {platform.preVoteCost === null ? "—" : formatNumber(preVotes)}
+          </p>
+        </div>
+        <div className="text-right">
+          <p className="text-[8.5px] uppercase tracking-[0.13em] text-muted">
+            Live votes
+          </p>
+          <p className="mt-0.5 text-[15px] font-semibold tabular-nums">
+            {platform.liveVoteCost === null ? "—" : formatNumber(liveVotes)}
+          </p>
+        </div>
+      </div>
+
+      <p className="mt-2 flex items-start gap-1 text-[9px] leading-relaxed text-muted">
+        <Megaphone
+          size={10}
+          strokeWidth={1.8}
+          className="mt-0.5 shrink-0"
+          aria-hidden="true"
+        />
+        {platform.farmingTip}
+      </p>
+    </div>
+  );
+}
+
+function DirectWalletCard({
+  isRelevant,
+  showShort,
+}: {
+  isRelevant: boolean;
+  showShort: string;
+}) {
+  const platform = PLATFORMS.mnetplus;
+
+  return (
+    <div
+      className={`flex h-full flex-col rounded-2xl border bg-surface p-4 shadow-[0_1px_2px_rgba(37,35,35,0.03)] transition sm:col-span-2 ${
+        isRelevant ? "border-rose/35" : "border-line"
+      }`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[13px] font-semibold">{platform.name}</p>
+          <p className="text-[9.5px] text-muted">{platform.venue}</p>
+        </div>
+        <span className="shrink-0 rounded-full border border-line bg-cream px-2 py-0.5 text-[8px] font-semibold uppercase tracking-[0.1em] text-muted">
+          Direct only
+        </span>
+      </div>
+
+      <div className="mt-3 rounded-xl border border-dashed border-line bg-cream/60 p-3">
+        <p className="text-[8.5px] font-semibold uppercase tracking-[0.13em] text-muted">
+          No saved credits
+        </p>
+        <p className="mt-1 text-[10px] leading-relaxed text-ink/75">
+          {platform.directNote}
+        </p>
+      </div>
+
+      <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-2.5">
+        <div>
+          <p className="text-[8.5px] uppercase tracking-[0.13em] text-muted">
+            Pre
+          </p>
+          <p className="mt-0.5 text-[15px] font-semibold tabular-nums">5</p>
+        </div>
+        <div>
+          <p className="text-[8.5px] uppercase tracking-[0.13em] text-muted">
+            Live
+          </p>
+          <p className="mt-0.5 text-[15px] font-semibold tabular-nums">1</p>
+        </div>
+        <div className="text-right">
+          <p className="text-[8.5px] uppercase tracking-[0.13em] text-muted">
+            Daily
+          </p>
+          <p className="mt-0.5 text-[15px] font-semibold tabular-nums">6</p>
+        </div>
+      </div>
+
+      <p className="mt-2 text-[9px] leading-relaxed text-muted">
+        {isRelevant
+          ? `Auto-applied to ${showShort}.`
+          : "Auto-applied only when M Countdown is selected."}
       </p>
     </div>
   );

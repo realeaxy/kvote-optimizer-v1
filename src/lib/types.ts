@@ -2,7 +2,14 @@ export type Currency = "USD" | "EUR";
 
 export type TabId = "simulator" | "wallet" | "share";
 
-export type PlatformId = "beats" | "chamsim" | "starplanet" | "mubeat";
+export type PlatformId =
+  | "mubeat"
+  | "muniverse"
+  | "linc"
+  | "higher"
+  | "idolchamp"
+  | "fancast"
+  | "mnetplus";
 
 export type ShowId =
   | "mcountdown"
@@ -30,7 +37,8 @@ export type Show = {
   id: ShowId;
   name: string;
   short: string;
-  platform: PlatformId;
+  wallets: PlatformId[];
+  paidVotesPerUsd: number;
   votePool: number;
   weights: Partial<Record<CategoryKey, number>>;
 };
@@ -38,8 +46,15 @@ export type Show = {
 export type Platform = {
   id: PlatformId;
   name: string;
-  app: string;
-  votesPerUsd: number;
+  currency: string;
+  venue: string;
+  preVoteCost: number | null;
+  liveVoteCost: number | null;
+  farmingTip: string;
+  saveable: boolean;
+  directDailyVotes?: number;
+  directNote?: string;
+  creditStep: number;
 };
 
 export type FreeCredits = Record<PlatformId, number>;

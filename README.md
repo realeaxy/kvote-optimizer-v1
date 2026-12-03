@@ -29,9 +29,14 @@ No backend, no login. Everything is stored in `localStorage`.
 - **Pre-Voting vs. vote drop** — known pre-vote scores are entered separately
   from the extra votes you plan to inject, so the simulator mirrors the
   prediction graphics shared on X.
-- **Budget & free-credit wallet** — monthly budget in USD/EUR plus free credits
-  for Beats (Mnet Plus), Chamsim (Idol Champ), Star Planet (The Show) and
-  Mubeat (Music Core), with per-platform paid-vote conversion.
+- **2026 free-vote wallet** — Mubeat Heart Beats, Muniverse Ad Lumys, LiNC
+  Fan Points, Higher Rubies, Idol Champ Ruby Chamsims and Fancast Blue Hearts,
+  with per-app conversion rates and ad-farming caps. Credits are converted into
+  free votes for the selected show.
+- **Mnet Plus direct ads** — no saved credits; the 5 pre-vote ads + 1 live ad
+  per day (6 votes) are applied automatically when M Countdown is selected.
+- **Monthly budget** — USD/EUR budget turns into a clearly labelled paid
+  top-up estimate for the selected show, kept separate from farmed credits.
 - **Show selector** — the six major shows with their scoring weights and a
   muted status dot (invest / push / blocked) in a responsive grid.
 - **Win simulator** — strength and pre-vote sliders for your group vs. the main
@@ -62,6 +67,10 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Notes
 
-Vote conversion rates, competitor vote pools and strengths are illustrative
-demo estimates for planning. This is a fan-made tool and is not affiliated with
+Vote conversion rates, farming caps and competitor vote pools are set up for
+planning around the 2026 app routines. Paid top-up rates and strength indexes
+are illustrative estimates. This is a fan-made tool and is not affiliated with
 broadcasters or voting apps.
+
+`localStorage` uses schema v3. Older demo wallet keys are ignored and reset to
+the current 2026 wallet defaults, while non-wallet settings are preserved.

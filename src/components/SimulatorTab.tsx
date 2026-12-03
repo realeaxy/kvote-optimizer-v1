@@ -7,7 +7,7 @@ import type {
   ShowRecommendation,
   StrengthKey,
 } from "@/lib/types";
-import { PLATFORMS, PRE_VOTE_CATEGORIES } from "@/lib/data";
+import { PRE_VOTE_CATEGORIES } from "@/lib/data";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { Card, Eyebrow } from "./ui";
 import { RangeSlider } from "./RangeSlider";
@@ -27,7 +27,7 @@ export function SimulatorTab({
   projection,
   recommendations,
   available,
-  freeTotal,
+  freeVotes,
   currency,
   groupName,
   strengths,
@@ -39,7 +39,7 @@ export function SimulatorTab({
   projection: Projection;
   recommendations: ShowRecommendation[];
   available: number;
-  freeTotal: number;
+  freeVotes: number;
   currency: "USD" | "EUR";
   groupName: string;
   strengths: Record<StrengthKey, number>;
@@ -53,10 +53,9 @@ export function SimulatorTab({
   ) => void;
 }) {
   const show = projection.show;
-  const platform = PLATFORMS[show.platform];
   const votes = projection.votes;
-  const paidVotes = Math.max(0, votes - freeTotal);
-  const spendUsd = paidVotes / platform.votesPerUsd;
+  const paidVotes = Math.max(0, votes - freeVotes);
+  const spendUsd = paidVotes / show.paidVotesPerUsd;
   const strengthFields = STRENGTH_FIELDS.filter(
     (field) =>
       field.key !== "preVote" ||
@@ -123,15 +122,15 @@ export function SimulatorTab({
             <div className="mt-4 grid grid-cols-2 gap-2">
               <div className="rounded-xl border border-line bg-cream/60 px-3 py-2.5">
                 <p className="text-[9.5px] uppercase tracking-[0.13em] text-muted">
-                  Free credits
+                  Free votes
                 </p>
                 <p className="mt-0.5 text-[13px] font-semibold tabular-nums">
-                  {formatNumber(Math.min(votes, freeTotal))}
+                  {formatNumber(Math.min(votes, freeVotes))}
                 </p>
               </div>
               <div className="rounded-xl border border-line bg-cream/60 px-3 py-2.5">
                 <p className="text-[9.5px] uppercase tracking-[0.13em] text-muted">
-                  Purchased
+                  Paid top-up
                 </p>
                 <p className="mt-0.5 text-[13px] font-semibold tabular-nums">
                   {formatNumber(paidVotes)}
@@ -143,12 +142,12 @@ export function SimulatorTab({
               <button
                 type="button"
                 onClick={() =>
-                  onAllocationChange(Math.min(freeTotal, available))
+                  onAllocationChange(Math.min(freeVotes, available))
                 }
                 className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[10.5px] font-semibold text-muted transition hover:border-ink/20 hover:text-ink"
               >
                 <Coins size={12} strokeWidth={1.75} aria-hidden="true" />
-                Use free credits
+                Use free votes
               </button>
               <button
                 type="button"
