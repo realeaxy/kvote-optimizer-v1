@@ -168,14 +168,13 @@ export function GroupSelector({
                     aria-hidden="true"
                   />
                   <input
-                    autoFocus
                     value={value.name}
                     onFocus={(event) => event.target.select()}
                     onChange={(event) => onChange("custom", event.target.value)}
                     maxLength={28}
                     placeholder="Type an artist name"
                     aria-label="Custom group name"
-                    className="h-9 w-full bg-transparent text-[12px] font-medium outline-none placeholder:text-muted/60"
+                    className="h-10 w-full bg-transparent text-[16px] font-medium outline-none placeholder:text-muted/60"
                   />
                 </div>
               </div>

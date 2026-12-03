@@ -32,7 +32,7 @@ export function RawScoreField({
         onWheel={(event) => event.currentTarget.blur()}
         aria-label={ariaLabel}
         title="Raw score out of 10,000"
-        className="h-8 w-[80px] rounded-lg border border-line bg-cream/70 pl-2 pr-7 text-right text-[11px] font-semibold tabular-nums outline-none transition focus:border-rose/60 focus:bg-surface"
+        className="h-9 w-[94px] rounded-lg border border-line bg-cream/70 pl-2 pr-7 text-right text-[16px] font-semibold tabular-nums outline-none transition focus:border-rose/60 focus:bg-surface"
       />
       <span
         aria-hidden="true"

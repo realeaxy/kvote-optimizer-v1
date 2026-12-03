@@ -30,6 +30,18 @@
 html {
   -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+button,
+a,
+[role="button"],
+input:not([type="range"]),
+select,
+textarea {
+  /* Prevent iOS double-tap zoom and make controls feel instant. */
+  touch-action: manipulation;
 }
 
 body {

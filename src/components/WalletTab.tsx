@@ -154,7 +154,7 @@ export function WalletTab({
                           );
                         }}
                         aria-label={`${platform.name} free credits`}
-                        className="h-10 w-[72px] rounded-xl border border-line bg-cream px-1 text-center text-[12px] font-medium tabular-nums outline-none transition focus:border-rose/60"
+                        className="h-10 w-[80px] rounded-xl border border-line bg-cream px-1 text-center text-[16px] font-medium tabular-nums outline-none transition focus:border-rose/60"
                         placeholder="0"
                       />
                       <button
