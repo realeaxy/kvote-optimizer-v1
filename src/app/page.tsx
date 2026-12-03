@@ -6,7 +6,7 @@ import {
   EUR_PER_USD,
   MAX_ALLOCATION,
   MAX_BUDGET,
-  MAX_WALLET_CREDITS,
+  PLATFORMS,
   PRESET_GROUPS_BY_ID,
   SHOWS_BY_ID,
 } from "@/lib/data";
@@ -50,14 +50,12 @@ export default function Home() {
   }, [tab]);
 
   const updateFree = (platform: PlatformId, value: number) => {
+    const maxCredits = PLATFORMS[platform].maxCredits;
     setState((previous) => ({
       ...previous,
       free: {
         ...previous.free,
-        [platform]: Math.min(
-          MAX_WALLET_CREDITS,
-          Math.max(0, Math.round(value)),
-        ),
+        [platform]: Math.min(maxCredits, Math.max(0, Math.round(value))),
       },
     }));
   };

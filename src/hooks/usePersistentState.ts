@@ -5,8 +5,8 @@ import {
   DEFAULT_STATE,
   MAX_ALLOCATION,
   MAX_BUDGET,
-  MAX_WALLET_CREDITS,
   PLATFORM_ORDER,
+  PLATFORMS,
   PRESET_GROUPS,
   PRESET_GROUPS_BY_ID,
   SHOWS,
@@ -50,7 +50,7 @@ function mergeState(
           parsed.free?.[id],
           DEFAULT_STATE.free[id],
           0,
-          MAX_WALLET_CREDITS,
+          PLATFORMS[id].maxCredits,
         );
     return accumulator;
   }, {} as FreeCredits);

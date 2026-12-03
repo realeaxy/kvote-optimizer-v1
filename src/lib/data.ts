@@ -36,7 +36,6 @@ export const PRE_VOTE_CATEGORIES: CategoryKey[] = [
 
 export const MAX_BUDGET = 1_000;
 export const MAX_ALLOCATION = 2_000_000;
-export const MAX_WALLET_CREDITS = 1_000_000;
 
 export const PLATFORMS: Record<PlatformId, Platform> = {
   mubeat: {
@@ -49,6 +48,7 @@ export const PLATFORMS: Record<PlatformId, Platform> = {
     farmingTip: "3/ad · ~80–100 ads/day (240–300 Beats)",
     saveable: true,
     creditStep: 3,
+    maxCredits: 30_000,
   },
   muniverse: {
     id: "muniverse",
@@ -60,6 +60,7 @@ export const PLATFORMS: Record<PlatformId, Platform> = {
     farmingTip: "25 ads/day cap",
     saveable: true,
     creditStep: 5,
+    maxCredits: 2_500,
   },
   linc: {
     id: "linc",
@@ -71,6 +72,7 @@ export const PLATFORMS: Record<PlatformId, Platform> = {
     farmingTip: "6/ad · 30 ads/day (180 pts = 12 votes)",
     saveable: true,
     creditStep: 15,
+    maxCredits: 18_000,
   },
   higher: {
     id: "higher",
@@ -82,6 +84,7 @@ export const PLATFORMS: Record<PlatformId, Platform> = {
     farmingTip: "1/ad · 50 ads/day (50 Rubies = 1 live vote)",
     saveable: true,
     creditStep: 50,
+    maxCredits: 5_000,
   },
   idolchamp: {
     id: "idolchamp",
@@ -93,6 +96,7 @@ export const PLATFORMS: Record<PlatformId, Platform> = {
     farmingTip: "Roulette avg 2–4/ad · 10 ads/day (~10–20 votes)",
     saveable: true,
     creditStep: 2,
+    maxCredits: 4_000,
   },
   fancast: {
     id: "fancast",
@@ -104,6 +108,7 @@ export const PLATFORMS: Record<PlatformId, Platform> = {
     farmingTip: "Ad station · ~2–4 pre-votes/day",
     saveable: true,
     creditStep: 50,
+    maxCredits: 20_000,
   },
   mnetplus: {
     id: "mnetplus",
@@ -120,6 +125,7 @@ export const PLATFORMS: Record<PlatformId, Platform> = {
     directNote:
       "Direct Ad Votes only: 5 ads/day during Pre-Voting (5 votes) + 1 ad during Live Show (1 vote)",
     creditStep: 1,
+    maxCredits: 0,
   },
 };
 

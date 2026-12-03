@@ -60,6 +60,7 @@ export type Platform = {
   directLiveVotes?: number;
   directNote?: string;
   creditStep: number;
+  maxCredits: number;
 };
 
 export type FreeCredits = Record<PlatformId, number>;

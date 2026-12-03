@@ -97,8 +97,9 @@ URL is derived from `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`; set
 - Paid top-up rates, vote pools, competitor strengths and scoring weights are
   planning estimates. This is a fan-made tool and is not affiliated with
   broadcasters or voting apps.
-- Budget inputs are capped at 1,000 in the selected currency and wallet
-  credits at 1,000,000 per app so the simulator stays responsive.
+- Budget inputs are capped at 1,000 in the selected currency. Each wallet has
+  a per-app planning maximum (shown on its card) so credits stay within a
+  realistic farming stockpile and the simulator stays responsive.
 
 ## Storage
 

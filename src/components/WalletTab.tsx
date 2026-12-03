@@ -305,8 +305,9 @@ export function WalletTab({
       </div>
 
       <p className="px-1 text-[10px] leading-relaxed text-muted">
-        Wallet conversions and farming caps follow the 2026 app routines.
-        Competitor vote pools and paid top-up rates are planning estimates.
+        Wallet conversions and farming caps follow the 2026 app routines. Each
+        wallet is capped at a realistic planning maximum. Competitor vote pools
+        and paid top-up rates are planning estimates.
       </p>
     </div>
   );
@@ -359,15 +360,21 @@ function WalletCard({
       </div>
 
       <div className="mt-3 rounded-xl border border-line bg-cream/60 p-2.5">
-        <p className="text-[8.5px] font-semibold uppercase tracking-[0.13em] text-muted">
-          {platform.currency}
-        </p>
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="text-[8.5px] font-semibold uppercase tracking-[0.13em] text-muted">
+            {platform.currency}
+          </p>
+          <p className="text-[8px] tabular-nums text-muted">
+            max {formatNumber(platform.maxCredits)}
+          </p>
+        </div>
         <div className="mt-1.5 flex items-center gap-1">
           <button
             type="button"
             aria-label={`Decrease ${platform.name} ${platform.currency}`}
             onClick={() => onChange(Math.max(0, credits - platform.creditStep))}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition hover:border-ink/20 active:scale-95"
+            disabled={credits <= 0}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition hover:border-ink/20 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Minus size={13} strokeWidth={1.9} />
           </button>
@@ -375,11 +382,19 @@ function WalletCard({
             type="number"
             inputMode="numeric"
             min={0}
+            max={platform.maxCredits}
             step={1}
             value={credits === 0 ? "" : credits}
             onChange={(event) => {
               const next = Number(event.target.value);
-              onChange(Number.isFinite(next) ? Math.max(0, next) : 0);
+              onChange(
+                Number.isFinite(next)
+                  ? Math.min(
+                      platform.maxCredits,
+                      Math.max(0, Math.round(next)),
+                    )
+                  : 0,
+              );
             }}
             onFocus={(event) => event.target.select()}
             aria-label={`${platform.name} ${platform.currency}`}
@@ -389,8 +404,16 @@ function WalletCard({
           <button
             type="button"
             aria-label={`Increase ${platform.name} ${platform.currency}`}
-            onClick={() => onChange(credits + platform.creditStep)}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition hover:border-ink/20 active:scale-95"
+            onClick={() =>
+              onChange(
+                Math.min(
+                  platform.maxCredits,
+                  credits + platform.creditStep,
+                ),
+              )
+            }
+            disabled={credits >= platform.maxCredits}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition hover:border-ink/20 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus size={13} strokeWidth={1.9} />
           </button>
