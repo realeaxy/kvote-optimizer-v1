@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Download, Loader2, Share2 } from "lucide-react";
-import type { ShowRecommendation } from "@/lib/types";
+import type { ShowId, ShowRecommendation } from "@/lib/types";
 import { bestAndSkip } from "@/lib/engine";
 import { slugify } from "@/lib/format";
 import { Card, Eyebrow, StatusBadge } from "./ui";
@@ -73,10 +73,12 @@ function dataUrlToBlob(dataUrl: string): Blob {
 export function ShareTab({
   groupName,
   groupKey,
+  selectedShowId,
   recommendations,
 }: {
   groupName: string;
   groupKey: string;
+  selectedShowId: ShowId;
   recommendations: ShowRecommendation[];
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -86,6 +88,8 @@ export function ShareTab({
     null,
   );
   const { best, skips } = bestAndSkip(recommendations);
+  const selected =
+    recommendations.find((item) => item.show.id === selectedShowId) ?? best;
   const displayName = groupName.trim() || "Custom group";
   const canSharePrepared = preview ? canShareFile(preview.file) : false;
 
@@ -201,6 +205,7 @@ export function ShareTab({
               ref={cardRef}
               groupName={displayName}
               best={best}
+              selected={selected}
               skips={skips}
             />
           </div>
@@ -316,7 +321,8 @@ export function ShareTab({
                 </span>{" "}
                 Every show is scored with your known category scores, vote drop
                 and scoring weights. The card highlights the highest win
-                probability and any show below the blocked threshold.
+                probability, your current pick for comparison, and any show
+                below the blocked threshold.
               </p>
             </div>
           </Card>

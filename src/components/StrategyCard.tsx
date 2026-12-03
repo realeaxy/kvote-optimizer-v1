@@ -22,9 +22,10 @@ export const StrategyCard = forwardRef<
   {
     groupName: string;
     best: ShowRecommendation;
+    selected: ShowRecommendation;
     skips: ShowRecommendation[];
   }
->(function StrategyCard({ groupName, best, skips }, ref) {
+>(function StrategyCard({ groupName, best, selected, skips }, ref) {
   const status = best.projection.status;
   const bestLabel =
     status === "invest"
@@ -32,6 +33,7 @@ export const StrategyCard = forwardRef<
       : status === "push"
         ? "Best target"
         : "Least-bad target";
+  const isDifferentPick = selected.show.id !== best.show.id;
 
   return (
     <div
@@ -62,7 +64,7 @@ export const StrategyCard = forwardRef<
         <div className="mt-7 flex items-end justify-between gap-4">
           <div>
             <p className="text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[#F8F5F2]/35">
-              Win probability
+              Best target probability
             </p>
             <p className="mt-1.5 text-[52px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-[#E8C5C5]">
               {best.projection.winProbability.toFixed(0)}
@@ -100,6 +102,27 @@ export const StrategyCard = forwardRef<
           </div>
         </div>
 
+        {isDifferentPick && (
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[#F8F5F2]/35">
+                Current pick
+              </p>
+              <p className="mt-1 text-[12.5px] leading-snug text-[#F8F5F2]/60">
+                {selected.show.short}
+              </p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-[12px] font-semibold tabular-nums text-[#F8F5F2]/60">
+                {selected.projection.winProbability.toFixed(0)}%
+              </p>
+              <p className="text-[9.5px] tabular-nums text-[#F8F5F2]/35">
+                {formatCompact(selected.votes)} votes
+              </p>
+            </div>
+          </div>
+        )}
+
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[#F8F5F2]/35">
@@ -131,7 +154,7 @@ export const StrategyCard = forwardRef<
       <div className="mt-8 flex items-center justify-between gap-3 border-t border-[#F8F5F2]/10 pt-4">
         <div>
           <p className="text-[8px] uppercase tracking-[0.18em] text-[#F8F5F2]/35">
-            Vote drop
+            Best target drop
           </p>
           <p className="mt-0.5 text-[10.5px] font-semibold tabular-nums text-[#F8F5F2]/80">
             {formatNumber(best.votes)} votes

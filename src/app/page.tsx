@@ -212,6 +212,7 @@ export default function Home() {
           <ShareTab
             groupName={state.groupName}
             groupKey={state.groupKey}
+            selectedShowId={state.showId}
             recommendations={recommendations}
           />
         )}
