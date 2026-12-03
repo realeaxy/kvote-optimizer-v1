@@ -24,7 +24,8 @@ No backend, no login. Everything is stored in `localStorage`.
   Digital / Physical / SNS strength profile and rival scenario, while your
   budget, free credits and vote allocation stay untouched.
 - **Interactive Strength Matchup** — a clearly labelled what-if panel invites
-  testers to drag the sliders and watch probabilities react in real time.
+  testers to drag the sliders or type raw 0–10,000 scores, with both controls
+  kept in sync and probabilities recalculated instantly.
 - **Budget & free-credit wallet** — monthly budget in USD/EUR plus free credits
   for Beats (Mnet Plus), Chamsim (Idol Champ), Star Planet (The Show) and
   Mubeat (Music Core), with per-platform paid-vote conversion.

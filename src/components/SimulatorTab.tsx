@@ -11,6 +11,7 @@ import { PLATFORMS } from "@/lib/data";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { Card, Eyebrow } from "./ui";
 import { RangeSlider } from "./RangeSlider";
+import { RawScoreField } from "./RawScoreField";
 import { StatusBanner } from "./StatusBanner";
 import { ShowSelector } from "./ShowSelector";
 import { ProbabilityHero } from "./ProbabilityHero";
@@ -160,15 +161,9 @@ export function SimulatorTab({
                   Starting profile · {groupName}
                 </p>
               </div>
-              <div className="space-y-1 text-[9.5px] text-muted">
-                <p className="flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-rose" /> Your
-                  group
-                </p>
-                <p className="flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-ink" /> Rival
-                </p>
-              </div>
+              <span className="shrink-0 rounded-full border border-line bg-cream px-2.5 py-1 text-[8.5px] font-semibold uppercase tracking-[0.12em] text-muted">
+                0–10k pts
+              </span>
             </div>
 
             <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose/20 bg-powder/20 px-3 py-2.5">
@@ -183,54 +178,73 @@ export function SimulatorTab({
                 <span className="font-semibold text-ink">
                   Interactive Simulator
                 </span>{" "}
-                — Drag sliders to test &apos;what-if&apos; scenarios against your
-                rival
+                — Drag sliders or type raw scores to test &apos;what-if&apos;
+                scenarios against your rival
               </p>
             </div>
 
             <div className="mt-4 space-y-5">
               {STRENGTH_FIELDS.map((field) => (
                 <div key={field.key}>
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-[12.5px] font-semibold">
-                        {field.label}
-                      </p>
-                      <p className="text-[10px] text-muted">{field.hint}</p>
-                    </div>
-                    <div className="flex items-center gap-2 text-[11px] tabular-nums">
-                      <span className="flex items-center gap-1 font-semibold">
-                        <span className="h-1.5 w-1.5 rounded-full bg-rose" />
-                        {strengths[field.key]}
-                      </span>
-                      <span className="text-muted">vs</span>
-                      <span className="flex items-center gap-1 font-semibold">
-                        <span className="h-1.5 w-1.5 rounded-full bg-ink" />
-                        {competitor[field.key]}
-                      </span>
-                    </div>
+                  <div>
+                    <p className="text-[12.5px] font-semibold">{field.label}</p>
+                    <p className="text-[10px] text-muted">{field.hint}</p>
                   </div>
-                  <div className="mt-2 space-y-1">
-                    <RangeSlider
-                      value={strengths[field.key]}
-                      min={0}
-                      max={100}
-                      onChange={(value) =>
-                        onStrengthChange("you", field.key, value)
-                      }
-                      ariaLabel={`Your ${field.label} strength`}
-                      tone="rose"
-                    />
-                    <RangeSlider
-                      value={competitor[field.key]}
-                      min={0}
-                      max={100}
-                      onChange={(value) =>
-                        onStrengthChange("rival", field.key, value)
-                      }
-                      ariaLabel={`Rival ${field.label} strength`}
-                      tone="ink"
-                    />
+
+                  <div className="mt-2 space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="flex w-10 shrink-0 items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.08em] text-muted">
+                        <span className="h-1.5 w-1.5 rounded-full bg-rose" />
+                        You
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <RangeSlider
+                          value={strengths[field.key]}
+                          min={0}
+                          max={100}
+                          step={0.1}
+                          onChange={(value) =>
+                            onStrengthChange("you", field.key, value)
+                          }
+                          ariaLabel={`Your ${field.label} strength`}
+                          tone="rose"
+                        />
+                      </div>
+                      <RawScoreField
+                        value={strengths[field.key]}
+                        onChange={(value) =>
+                          onStrengthChange("you", field.key, value)
+                        }
+                        ariaLabel={`Your ${field.label} raw score out of 10000`}
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span className="flex w-10 shrink-0 items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.08em] text-muted">
+                        <span className="h-1.5 w-1.5 rounded-full bg-ink" />
+                        Rival
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <RangeSlider
+                          value={competitor[field.key]}
+                          min={0}
+                          max={100}
+                          step={0.1}
+                          onChange={(value) =>
+                            onStrengthChange("rival", field.key, value)
+                          }
+                          ariaLabel={`Rival ${field.label} strength`}
+                          tone="ink"
+                        />
+                      </div>
+                      <RawScoreField
+                        value={competitor[field.key]}
+                        onChange={(value) =>
+                          onStrengthChange("rival", field.key, value)
+                        }
+                        ariaLabel={`Rival ${field.label} raw score out of 10000`}
+                      />
+                    </div>
                   </div>
                 </div>
               ))}

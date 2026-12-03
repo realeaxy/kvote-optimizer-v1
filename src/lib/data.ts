@@ -91,67 +91,67 @@ export const PRESET_GROUPS: PresetGroup[] = [
   {
     id: "ive",
     name: "IVE",
-    profile: starterProfile(66, 58, 72, 85, 34, 54),
+    profile: starterProfile(66.4, 58.2, 72.8, 85.1, 34.4, 54.2),
   },
   {
     id: "exo-kase",
     name: "EXO-KASE",
-    profile: starterProfile(84, 76, 70, 80, 82, 64),
+    profile: starterProfile(84.3, 76.1, 69.8, 80.2, 82.4, 63.7),
   },
   {
     id: "riize",
     name: "RIIZE",
-    profile: starterProfile(79, 68, 82, 83, 60, 74),
+    profile: starterProfile(79.2, 68.4, 81.6, 83.1, 60.3, 74.2),
   },
   {
     id: "plave",
     name: "PLAVE",
-    profile: starterProfile(86, 44, 78, 81, 58, 72),
+    profile: starterProfile(86.4, 44.2, 77.9, 80.8, 58.1, 71.6),
   },
   {
     id: "taeyeon",
     name: "TAEYEON",
-    profile: starterProfile(90, 50, 76, 82, 46, 66),
+    profile: starterProfile(90.2, 49.6, 76.3, 81.9, 46.4, 66.1),
   },
   {
     id: "nct-dream",
     name: "NCT DREAM",
-    profile: starterProfile(75, 90, 72, 84, 86, 70),
+    profile: starterProfile(75.4, 89.7, 72.1, 84.2, 86.3, 70.4),
   },
   {
     id: "txt",
     name: "TXT",
-    profile: starterProfile(81, 78, 80, 86, 72, 76),
+    profile: starterProfile(81.3, 78.2, 80.4, 86.1, 71.8, 75.6),
   },
   {
     id: "ateez",
     name: "ATEEZ",
-    profile: starterProfile(73, 92, 76, 81, 84, 72),
+    profile: starterProfile(72.8, 91.6, 75.9, 80.7, 83.9, 71.8),
   },
   {
     id: "enhypen",
     name: "ENHYPEN",
-    profile: starterProfile(76, 86, 78, 85, 80, 74),
+    profile: starterProfile(76.1, 85.8, 78.3, 84.7, 80.2, 73.6),
   },
   {
     id: "rescene",
     name: "RESCENE",
-    profile: starterProfile(54, 40, 60, 70, 36, 54),
+    profile: starterProfile(54.3, 40.2, 60.4, 70.1, 35.7, 53.8),
   },
   {
     id: "illit",
     name: "ILLIT",
-    profile: starterProfile(72, 48, 76, 77, 42, 66),
+    profile: starterProfile(71.6, 48.3, 75.8, 77.2, 41.9, 65.7),
   },
   {
     id: "tws",
     name: "TWS",
-    profile: starterProfile(61, 54, 66, 75, 48, 62),
+    profile: starterProfile(61.4, 53.8, 66.2, 75.3, 47.6, 61.8),
   },
   {
     id: "p1harmony",
     name: "P1Harmony",
-    profile: starterProfile(68, 64, 72, 78, 56, 68),
+    profile: starterProfile(68.2, 64.1, 72.4, 78.1, 55.8, 67.9),
   },
 ];
 
@@ -269,14 +269,6 @@ export const DEFAULT_STATE: AppState = {
   },
   showId: "mcountdown",
   allocation: 30_000,
-  strengths: {
-    digital: 66,
-    physical: 58,
-    sns: 72,
-  },
-  competitor: {
-    digital: 85,
-    physical: 34,
-    sns: 54,
-  },
+  strengths: { ...PRESET_GROUPS_BY_ID.ive.profile.strengths },
+  competitor: { ...PRESET_GROUPS_BY_ID.ive.profile.rival },
 };
