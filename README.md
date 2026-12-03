@@ -92,8 +92,9 @@ URL is derived from `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`; set
   M Countdown.
 - The vote drop is simulated as one pool. Pre-vote categories start from the
   known pre-vote score and add up to +20 index points from the drop. Live vote
-  starts from a fandom/pre-vote baseline and adds the same bounded boost, so a
-  zero drop does not hand the rival 100% of the category.
+  starts from a smoothed known pre-vote share (50/50 when both are 0) and adds
+  the same bounded boost, so a zero drop does not hand the rival 100% of the
+  category.
 - The Show has no 2026 saveable wallet mapped, so its free-vote balance is 0
   and it is funded by the paid top-up capacity.
 - Paid top-up rates, vote pools, competitor strengths and scoring weights are

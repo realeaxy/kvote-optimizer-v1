@@ -92,11 +92,13 @@ function baselineLiveVoteShare(
   strengths: Record<StrengthKey, number>,
   competitor: Record<StrengthKey, number>,
 ): number {
-  const you = (strengths.digital + strengths.sns + strengths.preVote) / 3;
-  const rival =
-    (competitor.digital + competitor.sns + competitor.preVote) / 3;
-  const total = you + rival;
-  return total > 0 ? (you / total) * 100 : 50;
+  // Pre-vote is the direct fan-vote signal. A neutral prior avoids
+  // 0/100 live shares when both pre-vote scores are very low; 0/0 is
+  // exactly 50/50 instead of inheriting a Digital/SNS edge.
+  const prior = 20;
+  const you = strengths.preVote + prior;
+  const rival = competitor.preVote + prior;
+  return (you / (you + rival)) * 100;
 }
 
 function categoryValue(

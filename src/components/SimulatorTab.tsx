@@ -313,9 +313,9 @@ export function SimulatorTab({
               />
               <p>
                 Pre-vote categories start from the known pre-vote score and add
-                your vote drop. Live vote starts from your fandom/pre-vote
-                baseline and adds a bounded drop boost; broadcast, on-air and
-                committee follow overall fandom strength.
+                your vote drop. Live vote starts from the known pre-vote share
+                (50/50 when both are 0) and adds a bounded drop boost;
+                broadcast, on-air and committee follow overall fandom strength.
               </p>
             </div>
           </Card>
