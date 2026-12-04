@@ -8,8 +8,8 @@ import { Monogram } from "./Monogram";
 export function GroupSelector({
   value,
   onChange,
-  label = "Target group",
-  ariaLabel = "Select a target group",
+  label = "Your group",
+  ariaLabel = "Select your group",
 }: {
   value: { key: string; name: string };
   onChange: (key: string, name: string) => void;
@@ -20,7 +20,9 @@ export function GroupSelector({
   const [customMode, setCustomMode] = useState(value.key === "custom");
   const wrapperRef = useRef<HTMLDivElement>(null);
   const displayName = value.name.trim() || "Custom group";
-  const customLabel = label === "Rival group" ? "Custom rival" : "Custom group";
+  const customLabel = /rival|opponent|beat/i.test(label)
+    ? "Custom rival"
+    : "Custom group";
 
   useEffect(() => {
     setCustomMode(value.key === "custom");

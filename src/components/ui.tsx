@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Status } from "@/lib/types";
+import type { DataStatus, Status } from "@/lib/types";
 import { STATUS_META } from "@/lib/status";
 
 export function Card({
@@ -90,4 +90,43 @@ export function Segmented({
 
 export function Divider({ className = "" }: { className?: string }) {
   return <div className={`h-px w-full bg-line ${className}`} />;
+}
+
+export function DataBadge({
+  status,
+  updatedAt = null,
+  className = "",
+}: {
+  status: DataStatus;
+  updatedAt?: string | null;
+  className?: string;
+}) {
+  const verified = status === "verified";
+  let date = "";
+  if (verified && updatedAt) {
+    const parsed = new Date(updatedAt);
+    if (!Number.isNaN(parsed.getTime())) {
+      date = parsed.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      });
+    }
+  }
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[8.5px] font-semibold uppercase tracking-[0.1em] ${
+        verified
+          ? "border-sage/20 bg-sage-soft text-sage"
+          : "border-amber/20 bg-amber-soft text-amber"
+      } ${className}`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${
+          verified ? "bg-sage" : "bg-amber"
+        }`}
+      />
+      {verified ? (date ? `Verified · ${date}` : "Verified data") : "Sample data"}
+    </span>
+  );
 }

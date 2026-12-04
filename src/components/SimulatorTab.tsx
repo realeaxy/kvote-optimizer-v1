@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Info, SlidersHorizontal, Wallet } from "lucide-react";
 import type {
   Currency,
+  DataStatus,
   Projection,
   RivalProfile,
   RivalRole,
@@ -14,7 +15,7 @@ import type {
 import { PRE_VOTE_CATEGORIES } from "@/lib/data";
 import { budgetToVotes, toUsd } from "@/lib/engine";
 import { formatLocalMoney, formatMoney, formatNumber, formatSigned } from "@/lib/format";
-import { Card, Eyebrow, Segmented } from "./ui";
+import { Card, DataBadge, Eyebrow, Segmented } from "./ui";
 import { RangeSlider } from "./RangeSlider";
 import { RawScoreField } from "./RawScoreField";
 import { StatusBanner } from "./StatusBanner";
@@ -59,6 +60,9 @@ export function SimulatorTab({
   onRivalChange,
   onRivalStrengthChange,
   onGoToWallet,
+  dataStatus,
+  dataUpdatedAt,
+  onDataStatusChange,
 }: {
   projection: Projection;
   targetProjection: Projection;
@@ -92,6 +96,9 @@ export function SimulatorTab({
     value: number,
   ) => void;
   onGoToWallet: () => void;
+  dataStatus: DataStatus;
+  dataUpdatedAt: string | null;
+  onDataStatusChange: (status: DataStatus) => void;
 }) {
   const [rivalTab, setRivalTab] = useState<RivalRole>("cutoff");
   const [tableSide, setTableSide] = useState<RivalRole>(
@@ -325,7 +332,7 @@ export function SimulatorTab({
               <span className="font-semibold text-ink">
                 {formatSigned(projection.planDelta)}
               </span>{" "}
-              confidence points on the current step. This show uses{" "}
+              matchup points on the current step. This show uses{" "}
               <span className="font-semibold text-ink">
                 {formatLocalMoney(showSpend, currency)}
               </span>{" "}
@@ -351,6 +358,23 @@ export function SimulatorTab({
               <span className="shrink-0 rounded-full border border-line bg-cream px-2.5 py-1 text-[8.5px] font-semibold uppercase tracking-[0.12em] text-muted">
                 0–10k pts
               </span>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <DataBadge status={dataStatus} updatedAt={dataUpdatedAt} />
+              <button
+                type="button"
+                onClick={() =>
+                  onDataStatusChange(
+                    dataStatus === "verified" ? "sample" : "verified",
+                  )
+                }
+                className="rounded-full border border-line bg-cream px-2.5 py-1 text-[9px] font-semibold text-muted transition hover:border-ink/20 hover:text-ink"
+              >
+                {dataStatus === "verified"
+                  ? "Mark as sample"
+                  : "Mark as verified"}
+              </button>
             </div>
 
             <div className="mt-4 space-y-2">

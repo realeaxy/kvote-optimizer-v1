@@ -405,4 +405,6 @@ export const DEFAULT_STATE: AppState = {
     SHOWS.map((show) => [show.id, show.paidVotesPerUsd]),
   ) as PaidRates,
   slots: { ...SHOW_SLOTS },
+  dataStatus: "sample",
+  dataUpdatedAt: null,
 };

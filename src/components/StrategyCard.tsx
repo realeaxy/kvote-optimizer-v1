@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef } from "react";
-import type { ShowRecommendation } from "@/lib/types";
+import type { DataStatus, ShowRecommendation } from "@/lib/types";
 import { formatCompact, formatNumber, formatSigned } from "@/lib/format";
 import { Monogram } from "./Monogram";
 
@@ -21,20 +21,22 @@ export const StrategyCard = forwardRef<
   HTMLDivElement,
   {
     groupName: string;
-    targetName: string;
-    cutoffName: string;
+    rivalName: string;
     best: ShowRecommendation;
     selected: ShowRecommendation;
-    skips: ShowRecommendation[];
+    dataStatus: DataStatus;
   }
 >(function StrategyCard(
-  { groupName, targetName, cutoffName, best, selected, skips },
+  { groupName, rivalName, best, selected, dataStatus },
   ref,
 ) {
-  const stepProjection = best.eligible ? best.projection : best.cutoff;
-  const status = stepProjection.status;
-  const stepLabel = best.eligible ? "Target confidence" : "Cutoff confidence";
+  const projection = best.projection;
+  const status = projection.status;
   const isDifferentPick = selected.show.id !== best.show.id;
+  const votesToTie =
+    projection.requiredVotes === null
+      ? null
+      : Math.ceil(projection.extraVotes / 100) * 100;
 
   return (
     <div
@@ -47,13 +49,13 @@ export const StrategyCard = forwardRef<
         </span>
         <span className="flex items-center gap-1.5 text-[8.5px] uppercase tracking-[0.18em] text-[#F8F5F2]/35">
           <span className="h-1 w-1 rounded-full bg-[#C98F95]" />
-          V1 strategy
+          {dataStatus === "verified" ? "Verified data" : "Sample data"} · V1
         </span>
       </div>
 
       <div className="mt-9">
         <p className="text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[#F8F5F2]/35">
-          Target show
+          Your matchup
         </p>
         <div className="mt-2 flex items-center gap-3">
           <Monogram name={groupName} size="lg" tone="rose" />
@@ -62,16 +64,16 @@ export const StrategyCard = forwardRef<
           </h2>
         </div>
         <p className="mt-1.5 text-[10px] uppercase tracking-[0.16em] text-[#F8F5F2]/40">
-          vs {targetName}
+          vs {rivalName}
         </p>
 
         <div className="mt-7 flex items-end justify-between gap-4">
           <div>
             <p className="text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[#F8F5F2]/35">
-              {stepLabel}
+              Matchup score
             </p>
             <p className="mt-1.5 text-[52px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-[#E8C5C5]">
-              {stepProjection.confidence.toFixed(0)}
+              {projection.confidence.toFixed(0)}
               <span className="ml-0.5 text-[20px] text-[#E8C5C5]/50">/100</span>
             </p>
           </div>
@@ -83,12 +85,8 @@ export const StrategyCard = forwardRef<
           </span>
         </div>
         <p className="mt-2 text-[8.5px] uppercase tracking-[0.16em] text-[#F8F5F2]/40">
-          Fandom {stepProjection.fandomConfidence.toFixed(0)} · Plan{" "}
-          {formatSigned(stepProjection.planDelta)}
-        </p>
-        <p className="mt-1 text-[9px] uppercase tracking-[0.14em] text-[#F8F5F2]/35">
-          Cutoff {best.cutoff.confidence.toFixed(0)} · Target{" "}
-          {best.projection.confidence.toFixed(0)}
+          Fandom {projection.fandomConfidence.toFixed(0)} · Plan{" "}
+          {formatSigned(projection.planDelta)}
         </p>
       </div>
 
@@ -98,25 +96,21 @@ export const StrategyCard = forwardRef<
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[#F8F5F2]/35">
-              Step 1 · Cutoff
+              Best show
             </p>
-            <p className="mt-1 text-[13px] font-semibold leading-snug">
-              {cutoffName}
+            <p className="mt-1 text-[14px] font-semibold leading-snug">
+              {best.show.name}
             </p>
             <p className="text-[9.5px] text-[#F8F5F2]/40">
-              Last eligible slot
+              {formatCompact(best.votes)} planned votes
             </p>
           </div>
           <div className="shrink-0 text-right">
-            <p className="text-[12px] font-semibold tabular-nums">
-              {best.cutoff.confidence.toFixed(0)}/100
+            <p className="text-[16px] font-semibold tabular-nums">
+              {projection.confidence.toFixed(0)}/100
             </p>
-            <p
-              className={`text-[9.5px] uppercase tracking-[0.12em] ${
-                best.eligible ? "text-[#BCD3C0]" : "text-[#E3C99B]"
-              }`}
-            >
-              {best.eligible ? "passed" : "next"}
+            <p className="text-[9.5px] uppercase tracking-[0.12em] text-[#F8F5F2]/40">
+              {DARK_LABELS[status]}
             </p>
           </div>
         </div>
@@ -124,21 +118,32 @@ export const StrategyCard = forwardRef<
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[#F8F5F2]/35">
-              Step 2 · Target
+              Votes to tie
             </p>
-            <p className="mt-1 text-[14px] font-semibold leading-snug">
-              {best.show.name}
-            </p>
-            <p className="text-[9.5px] text-[#F8F5F2]/40">
-              vs {targetName}
+            <p className="mt-1 text-[12.5px] leading-snug text-[#F8F5F2]/75">
+              {votesToTie === null
+                ? "Out of reach with this budget"
+                : votesToTie > 0
+                  ? "Additional votes needed"
+                  : status === "ahead"
+                    ? "Already ahead of the tie"
+                    : "At a tie; a small buffer helps"}
             </p>
           </div>
           <div className="shrink-0 text-right">
-            <p className="text-[12px] font-semibold tabular-nums">
-              {best.projection.confidence.toFixed(0)}/100
+            <p className="text-[16px] font-semibold tabular-nums text-[#F8F5F2]/75">
+              {votesToTie === null
+                ? "—"
+                : votesToTie > 0
+                  ? `+${formatCompact(votesToTie)}`
+                  : status === "ahead"
+                    ? "Ahead"
+                    : "Tied"}
             </p>
-            <p className="text-[9.5px] tabular-nums text-[#F8F5F2]/40">
-              {formatCompact(best.votes)} votes
+            <p className="text-[9.5px] tabular-nums text-[#F8F5F2]/35">
+              {projection.extraCostUsd > 0
+                ? `~$${projection.extraCostUsd.toFixed(0)} paid`
+                : "no paid gap"}
             </p>
           </div>
         </div>
@@ -158,44 +163,21 @@ export const StrategyCard = forwardRef<
                 {selected.projection.confidence.toFixed(0)}/100
               </p>
               <p className="text-[9.5px] tabular-nums text-[#F8F5F2]/35">
-                {selected.eligible
-                  ? "cutoff passed"
-                  : `cutoff ${selected.cutoff.confidence.toFixed(0)}`}
+                {selected.projection.status === "ahead"
+                  ? "ahead"
+                  : selected.projection.status === "close"
+                    ? "too close"
+                    : "rival ahead"}
               </p>
             </div>
           </div>
         )}
-
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[#F8F5F2]/35">
-              {skips.length > 0 ? "Hard cutoff" : "Cutoff note"}
-            </p>
-            <p className="mt-1 text-[12.5px] leading-snug text-[#F8F5F2]/75">
-              {skips.length > 0
-                ? skips.map((item) => item.show.short).join(" · ")
-                : "Every entered show can pass its cutoff"}
-            </p>
-          </div>
-          <div className="shrink-0 text-right">
-            <p className="text-[12px] font-semibold tabular-nums text-[#F8F5F2]/60">
-              {skips.length > 0
-                ? skips
-                    .map((item) => `${item.cutoff.confidence.toFixed(0)}`)
-                    .join(" · ")
-                : "—"}
-            </p>
-            <p className="text-[9.5px] uppercase tracking-[0.12em] text-[#F8F5F2]/40">
-              {skips.length > 0 ? "cutoff" : "hold"}
-            </p>
-          </div>
-        </div>
       </div>
 
       <div className="mt-8 flex items-center justify-between gap-3 border-t border-[#F8F5F2]/10 pt-4">
         <div>
           <p className="text-[8px] uppercase tracking-[0.18em] text-[#F8F5F2]/35">
-            Best target plan
+            Best plan
           </p>
           <p className="mt-0.5 text-[10.5px] font-semibold tabular-nums text-[#F8F5F2]/80">
             {formatNumber(best.votes)} planned votes

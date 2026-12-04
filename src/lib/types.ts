@@ -1,5 +1,7 @@
 export type Currency = "USD" | "EUR";
 
+export type DataStatus = "sample" | "verified";
+
 export type TabId = "simulator" | "wallet" | "share";
 
 export type PlatformId =
@@ -92,6 +94,8 @@ export type AppState = {
   strengths: Record<StrengthKey, number>;
   paidRates: PaidRates;
   slots: SlotCounts;
+  dataStatus: DataStatus;
+  dataUpdatedAt: string | null;
 };
 
 export type Status = "behind" | "close" | "ahead";

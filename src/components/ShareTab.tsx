@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Download, Loader2, Share2 } from "lucide-react";
-import type { ShowId, ShowRecommendation } from "@/lib/types";
-import { bestAndSkip } from "@/lib/engine";
+import type { DataStatus, ShowId, ShowRecommendation } from "@/lib/types";
+import { bestPick } from "@/lib/engine";
 import { slugify } from "@/lib/format";
-import { Card, Eyebrow, StatusBadge } from "./ui";
+import { Card, DataBadge, Eyebrow, StatusBadge } from "./ui";
 import { StrategyCard } from "./StrategyCard";
 import { Monogram } from "./Monogram";
 
@@ -74,16 +74,18 @@ export function ShareTab({
   groupName,
   groupKey,
   targetName,
-  cutoffName,
   selectedShowId,
   recommendations,
+  dataStatus,
+  dataUpdatedAt,
 }: {
   groupName: string;
   groupKey: string;
   targetName: string;
-  cutoffName: string;
   selectedShowId: ShowId;
   recommendations: ShowRecommendation[];
+  dataStatus: DataStatus;
+  dataUpdatedAt: string | null;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);
@@ -91,7 +93,7 @@ export function ShareTab({
   const [preview, setPreview] = useState<{ url: string; file: File } | null>(
     null,
   );
-  const { best, skips } = bestAndSkip(recommendations);
+  const best = bestPick(recommendations);
   const selected =
     recommendations.find((item) => item.show.id === selectedShowId) ?? best;
   const displayName = groupName.trim() || "Custom group";
@@ -208,11 +210,10 @@ export function ShareTab({
             <StrategyCard
               ref={cardRef}
               groupName={displayName}
-              targetName={targetName.trim() || "Main rival"}
-              cutoffName={cutoffName.trim() || "Cutoff rival"}
+              rivalName={targetName.trim() || "Main rival"}
               best={best}
               selected={selected}
-              skips={skips}
+              dataStatus={dataStatus}
             />
           </div>
         </div>
@@ -227,9 +228,11 @@ export function ShareTab({
                   {displayName}
                 </p>
                 <p className="mt-0.5 truncate text-[10px] text-muted">
-                  vs {targetName.trim() || "Main rival"} · cutoff{" "}
-                  {cutoffName.trim() || "Cutoff rival"}
+                  vs {targetName.trim() || "Main rival"}
                 </p>
+                <div className="mt-1.5">
+                  <DataBadge status={dataStatus} updatedAt={dataUpdatedAt} />
+                </div>
               </div>
               <span className="rounded-full border border-line bg-cream px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted">
                 {groupKey === "custom" ? "Custom" : "Dec 2026"}
@@ -329,9 +332,9 @@ export function ShareTab({
                 <span className="font-semibold text-ink">
                   How the pick is made.
                 </span>{" "}
-                Every show is scored in two steps: pass the cutoff rival, then
-                beat the target. The card highlights the best path, your current
-                pick for comparison, and any show with a hard cutoff.
+                Every show is scored by your projected share of the weighted
+                score against the rival. The card highlights the best show, your
+                current pick, and the votes still needed for a tie.
               </p>
             </div>
           </Card>

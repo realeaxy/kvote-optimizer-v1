@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Vote } from "lucide-react";
+import { SlidersHorizontal, Vote } from "lucide-react";
 import {
   EUR_PER_USD,
   MAX_BUDGET,
@@ -14,6 +14,7 @@ import {
 import { buildRecommendations, paidRateFor, toUsd } from "@/lib/engine";
 import type {
   Currency,
+  DataStatus,
   PlatformId,
   RivalRole,
   ShowSpend,
@@ -22,6 +23,7 @@ import type {
 } from "@/lib/types";
 import { usePersistentState } from "@/hooks/usePersistentState";
 import { SimulatorTab } from "@/components/SimulatorTab";
+import { SimplePlan } from "@/components/SimplePlan";
 import { WalletTab } from "@/components/WalletTab";
 import { ShareTab } from "@/components/ShareTab";
 import { BottomNav, DesktopNav } from "@/components/BottomNav";
@@ -30,6 +32,7 @@ import { GroupSelector } from "@/components/GroupSelector";
 export default function Home() {
   const [state, setState] = usePersistentState();
   const [tab, setTab] = useState<TabId>("simulator");
+  const [advanced, setAdvanced] = useState(false);
 
   const budgetUsd = toUsd(state.budget, state.currency);
   const recommendations = useMemo(
@@ -112,6 +115,8 @@ export default function Home() {
             groupKey,
             groupName,
             strengths: { ...preset.profile.strengths },
+            dataStatus: "sample",
+            dataUpdatedAt: null,
           }
         : { ...previous, groupKey, groupName },
     );
@@ -131,6 +136,7 @@ export default function Home() {
             }
           : { ...previous.rivals[role], key, name },
       },
+      ...(preset ? { dataStatus: "sample" as const, dataUpdatedAt: null } : {}),
     }));
   };
 
@@ -218,6 +224,13 @@ export default function Home() {
       },
     }));
 
+  const updateDataStatus = (status: DataStatus) =>
+    setState((previous) => ({
+      ...previous,
+      dataStatus: status,
+      dataUpdatedAt: status === "verified" ? new Date().toISOString() : null,
+    }));
+
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col px-4 pb-32 pt-6 md:max-w-6xl md:px-6 md:pb-14 md:pt-8 lg:px-8">
       <header className="mb-6 md:mb-8">
@@ -271,36 +284,85 @@ export default function Home() {
       </header>
 
       <main className="flex-1">
-        {tab === "simulator" && (
-          <SimulatorTab
-            projection={stepProjection}
-            targetProjection={targetProjection}
-            cutoffProjection={cutoffProjection}
-            eligible={eligible}
-            recommendations={recommendations}
-            currency={state.currency}
-            monthlyBudget={state.budget}
-            showSpend={showSpend}
-            remainingBudget={remainingBudget}
-            paidRate={paidRate}
-            slots={slots}
-            groupName={state.groupName.trim() || "Custom group"}
-            groupKey={state.groupKey}
-            strengths={state.strengths}
-            target={target}
-            cutoff={cutoff}
-            onShowChange={(id) =>
-              setState((previous) => ({ ...previous, showId: id }))
-            }
-            onShowSpendChange={updateShowSpend}
-            onSlotsChange={updateSlots}
-            onStrengthChange={updateStrength}
-            onGroupChange={updateGroup}
-            onRivalChange={updateRival}
-            onRivalStrengthChange={updateRivalStrength}
-            onGoToWallet={() => setTab("wallet")}
-          />
+        {tab !== "share" && (
+          <div className="mb-3 flex justify-end">
+            <button
+              type="button"
+              onClick={() => setAdvanced((previous) => !previous)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1.5 text-[10px] font-semibold text-muted transition hover:border-ink/20 hover:text-ink"
+            >
+              <SlidersHorizontal size={12} strokeWidth={1.8} aria-hidden="true" />
+              {advanced ? "Simple view" : "Advanced view"}
+            </button>
+          </div>
         )}
+
+        {tab === "simulator" &&
+          (advanced ? (
+            <SimulatorTab
+              projection={stepProjection}
+              targetProjection={targetProjection}
+              cutoffProjection={cutoffProjection}
+              eligible={eligible}
+              recommendations={recommendations}
+              currency={state.currency}
+              monthlyBudget={state.budget}
+              showSpend={showSpend}
+              remainingBudget={remainingBudget}
+              paidRate={paidRate}
+              slots={slots}
+              groupName={state.groupName.trim() || "Custom group"}
+              groupKey={state.groupKey}
+              strengths={state.strengths}
+              target={target}
+              cutoff={cutoff}
+              onShowChange={(id) =>
+                setState((previous) => ({ ...previous, showId: id }))
+              }
+              onShowSpendChange={updateShowSpend}
+              onSlotsChange={updateSlots}
+              onStrengthChange={updateStrength}
+              onGroupChange={updateGroup}
+              onRivalChange={updateRival}
+              onRivalStrengthChange={updateRivalStrength}
+              onGoToWallet={() => setTab("wallet")}
+              dataStatus={state.dataStatus}
+              dataUpdatedAt={state.dataUpdatedAt}
+              onDataStatusChange={updateDataStatus}
+            />
+          ) : (
+            <SimplePlan
+              projection={targetProjection}
+              recommendations={recommendations}
+              currency={state.currency}
+              monthlyBudget={state.budget}
+              showSpend={showSpend}
+              remainingBudget={remainingBudget}
+              paidRate={paidRate}
+              groupName={state.groupName.trim() || "Custom group"}
+              strengths={state.strengths}
+              rival={target}
+              onShowChange={(id) =>
+                setState((previous) => ({ ...previous, showId: id }))
+              }
+              onShowSpendChange={updateShowSpend}
+              onBudgetChange={updateBudget}
+              onStrengthChange={(key, value) =>
+                updateStrength("you", key, value)
+              }
+              onRivalChange={(key, name) =>
+                updateRival("target", key, name)
+              }
+              onRivalStrengthChange={(key, value) =>
+                updateRivalStrength("target", key, value)
+              }
+              onGoToWallet={() => setTab("wallet")}
+              onToggleAdvanced={() => setAdvanced(true)}
+              dataStatus={state.dataStatus}
+              dataUpdatedAt={state.dataUpdatedAt}
+              onDataStatusChange={updateDataStatus}
+            />
+          ))}
 
         {tab === "wallet" && (
           <WalletTab
@@ -318,6 +380,7 @@ export default function Home() {
             onBudgetChange={updateBudget}
             onPaidRateChange={updatePaidRate}
             onFreeChange={updateFree}
+            simple={!advanced}
           />
         )}
 
@@ -326,9 +389,10 @@ export default function Home() {
             groupName={state.groupName}
             groupKey={state.groupKey}
             targetName={state.rivals.target.name}
-            cutoffName={state.rivals.cutoff.name}
             selectedShowId={state.showId}
             recommendations={recommendations}
+            dataStatus={state.dataStatus}
+            dataUpdatedAt={state.dataUpdatedAt}
           />
         )}
       </main>

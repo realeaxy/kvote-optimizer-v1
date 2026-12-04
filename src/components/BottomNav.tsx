@@ -8,8 +8,8 @@ const TABS: {
   label: string;
   icon: typeof Wallet;
 }[] = [
-  { id: "simulator", label: "Matchup", icon: SlidersHorizontal },
-  { id: "wallet", label: "Wallet", icon: Wallet },
+  { id: "simulator", label: "Plan", icon: SlidersHorizontal },
+  { id: "wallet", label: "Budget", icon: Wallet },
   { id: "share", label: "Share", icon: Share2 },
 ];
 

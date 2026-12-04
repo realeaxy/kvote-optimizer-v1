@@ -23,8 +23,9 @@ import type {
   StrengthKey,
 } from "@/lib/types";
 
-const STORAGE_KEY = "kvote-optimizer:v6";
+const STORAGE_KEY = "kvote-optimizer:v7";
 const LEGACY_KEYS = [
+  "kvote-optimizer:v6",
   "kvote-optimizer:v5",
   "kvote-optimizer:v4",
   "kvote-optimizer:v3",
@@ -215,6 +216,9 @@ function mergeState(
     strengths: mergeStrengths(parsed.strengths, strengthsFallback),
     paidRates,
     slots,
+    dataStatus: parsed.dataStatus === "verified" ? "verified" : "sample",
+    dataUpdatedAt:
+      typeof parsed.dataUpdatedAt === "string" ? parsed.dataUpdatedAt : null,
   };
 }
 
@@ -233,9 +237,8 @@ export function usePersistentState() {
       const raw = current ?? legacy;
 
       if (raw) {
-        // v6 adds a cutoff rival and per-show eligibility slots. The old
-        // single rival becomes both the target and the initial cutoff so the
-        // previous comparison is preserved until the user edits it.
+        // v7 adds a data-trust flag. Existing states keep their values and
+        // start as "sample" until the user marks the numbers as verified.
         setState(
           mergeState(JSON.parse(raw) as Partial<AppState>, {
             resetWallet: !current,

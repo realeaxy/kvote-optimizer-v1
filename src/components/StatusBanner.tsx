@@ -21,6 +21,7 @@ export function StatusBanner({
   targetName,
   cutoffName,
   slots,
+  simple = false,
 }: {
   projection: Projection;
   targetProjection: Projection;
@@ -31,6 +32,7 @@ export function StatusBanner({
   targetName: string;
   cutoffName: string;
   slots: number;
+  simple?: boolean;
 }) {
   const meta = STATUS_META[projection.status];
   const Icon = ICONS[projection.status];
@@ -45,15 +47,51 @@ export function StatusBanner({
       ? ` (~${formatMoney(projection.extraCostUsd, currency)} paid)`
       : "";
   const scoreGap = Math.abs(projection.gap).toFixed(1);
-  const stepLabel = eligible ? "Step 2 · Target" : "Step 1 · Cutoff";
-  const stepRivalName = eligible ? targetName : cutoffName;
+
+  const stepLabel = simple
+    ? "Your matchup"
+    : eligible
+      ? "Step 2 · Target"
+      : "Step 1 · Cutoff";
+  const stepRivalName = simple
+    ? targetName
+    : eligible
+      ? targetName
+      : cutoffName;
 
   let title = "You are ahead";
   let message = "";
 
-  if (projection.status === "behind") {
+  if (simple) {
+    if (projection.status === "behind") {
+      if (projection.requiredVotes === null) {
+        title = "Out of reach on this show";
+        message = `Even the full budget does not close the ${scoreGap}-point gap to ${targetName}. Try another show.`;
+      } else if (!canReachWithMax) {
+        title = "Needs more budget than you have";
+        message = `You are ${scoreGap} points behind ${targetName}. A tie needs ~${formatNumber(extraVotes)} more votes${cost}; reallocate from another show or raise the monthly budget.`;
+      } else {
+        title = "Your rival is ahead";
+        message = `You are ${scoreGap} points behind ${targetName}. Add ~${formatNumber(extraVotes)} more votes${cost} to reach a tie. The budget button below covers it.`;
+      }
+    } else if (projection.status === "close") {
+      title = "Too close to call";
+      if (extraVotes > 0 && canReachWithMax) {
+        message = `You are ${scoreGap} points from ${targetName}, within 5 points of a tie. Add ~${formatNumber(extraVotes)} more votes${cost} to move above 50.`;
+      } else if (extraVotes > 0) {
+        message = `You are ${scoreGap} points from ${targetName}. Reaching 50 needs ~${formatNumber(extraVotes)} more votes${cost}, beyond the remaining budget.`;
+      } else {
+        message = `You are within 5 points of a tie. A small buffer helps; the exact ranking is still uncertain.`;
+      }
+    } else {
+      title = "You are ahead";
+      message = `You are ${scoreGap} points ahead of ${targetName}. Extra votes have diminishing returns here; protect the lead or spread the budget to another show.`;
+    }
+  } else if (projection.status === "behind") {
     if (projection.requiredVotes === null) {
-      title = eligible ? "Eligible, but target out of reach" : "Structurally behind";
+      title = eligible
+        ? "Eligible, but target out of reach"
+        : "Structurally behind";
       message = eligible
         ? `You pass the cutoff, but even the maximum plan does not close the ${scoreGap}-point gap to ${targetName} on ${projection.show.name}. Consider another show.`
         : `Even the maximum plan does not close the ${scoreGap}-point gap to the cutoff on ${projection.show.name}. This matchup is unfavorable; consider another show.`;
@@ -67,13 +105,15 @@ export function StatusBanner({
       message = `You are ${scoreGap} points behind ${stepRivalName}. Add ~${formatNumber(extraVotes)} more votes${cost} to reach a tie. Increase this show's allocation or raise the monthly budget.`;
     }
   } else if (projection.status === "close") {
-    title = eligible ? "Eligible — target is too close" : "Cutoff is within reach";
+    title = eligible
+      ? "Eligible — target is too close"
+      : "Cutoff is within reach";
     if (extraVotes > 0 && canReachWithMax) {
       message = `You are ${scoreGap} points from ${stepRivalName}, within 5 points of a tie (45–55). Add ~${formatNumber(extraVotes)} more votes${cost} to move above it. Increase this show's allocation or raise the monthly budget.`;
     } else if (extraVotes > 0) {
       message = `You are ${scoreGap} points from ${stepRivalName}, within 5 points of a tie (45–55). Reaching 50 would need ~${formatNumber(extraVotes)} more votes${cost}, beyond all remaining budget. Reallocate from other shows or raise the monthly budget.`;
     } else {
-      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, within 5 points of a tie (45–55). Small changes in indices or votes can move it either way.`;
+      message = `Your matchup score is ${projection.confidence.toFixed(1)} / 100, within 5 points of a tie (45–55). Small changes in indices or votes can move it either way.`;
     }
   } else {
     title = eligible ? "You are ahead of the target" : "Cutoff passed";
@@ -82,9 +122,11 @@ export function StatusBanner({
       : `You are ${scoreGap} points ahead of the cutoff rival. The next step is the target; extra votes now improve both steps.`;
   }
 
-  const otherLine = eligible
-    ? `Cutoff passed vs ${cutoffName} (${cutoffProjection.confidence.toFixed(1)} / 100).`
-    : `Then the target is ${targetName} (${targetProjection.confidence.toFixed(1)} / 100).`;
+  const otherLine = simple
+    ? ""
+    : eligible
+      ? `Cutoff passed vs ${cutoffName} (${cutoffProjection.confidence.toFixed(1)} / 100).`
+      : `Then the target is ${targetName} (${targetProjection.confidence.toFixed(1)} / 100).`;
 
   return (
     <div role="status" className={`rounded-2xl border p-4 ${meta.banner}`}>
@@ -112,9 +154,11 @@ export function StatusBanner({
           <p className="mt-1 text-[12.5px] leading-relaxed opacity-90">
             {message}
           </p>
-          <p className="mt-1 text-[10.5px] leading-relaxed opacity-70">
-            {otherLine} Cutoff slot: #{slots}.
-          </p>
+          {!simple && (
+            <p className="mt-1 text-[10.5px] leading-relaxed opacity-70">
+              {otherLine} Cutoff slot: #{slots}.
+            </p>
+          )}
         </div>
       </div>
     </div>

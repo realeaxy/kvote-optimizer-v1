@@ -13,6 +13,7 @@ export function ConfidenceHero({
   targetName,
   cutoffName,
   slots,
+  simple = false,
 }: {
   projection: Projection;
   targetProjection: Projection;
@@ -22,12 +23,21 @@ export function ConfidenceHero({
   targetName: string;
   cutoffName: string;
   slots: number;
+  simple?: boolean;
 }) {
   const planMarker = Math.min(100, Math.max(0, projection.confidence));
   const fandomMarker = Math.min(100, Math.max(0, projection.fandomConfidence));
   const cutoffPassed = cutoffProjection.confidence >= 50;
-  const stepName = eligible ? targetName : cutoffName;
-  const stepLabel = eligible ? "Step 2 · Beat the target" : "Step 1 · Pass the cutoff";
+  const stepName = simple
+    ? targetName
+    : eligible
+      ? targetName
+      : cutoffName;
+  const stepLabel = simple
+    ? "Matchup score"
+    : eligible
+      ? "Step 2 · Beat the target"
+      : "Step 1 · Pass the cutoff";
 
   return (
     <Card className="p-5">
@@ -54,63 +64,65 @@ export function ConfidenceHero({
         {formatSigned(projection.gap)} weighted points vs {stepName}
       </p>
 
-      <div className="mt-4 space-y-2">
-        <div className="rounded-xl border border-line bg-cream/50 p-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">
-                Step 1 · Cutoff
-              </p>
-              <p className="mt-0.5 truncate text-[11px] font-semibold">
-                vs {cutoffName}
-              </p>
-              <p className="text-[9px] text-muted">
-                Last eligible slot: #{slots}
-              </p>
-            </div>
-            <div className="shrink-0 text-right">
-              <p className="text-[14px] font-semibold tabular-nums">
-                {cutoffProjection.confidence.toFixed(1)}
-              </p>
-              <span
-                className={`text-[8.5px] font-semibold uppercase tracking-[0.12em] ${
-                  cutoffPassed ? "text-sage" : "text-amber"
-                }`}
-              >
-                {cutoffPassed ? "Passed" : "Next"}
-              </span>
+      {!simple && (
+        <div className="mt-4 space-y-2">
+          <div className="rounded-xl border border-line bg-cream/50 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+                  Step 1 · Cutoff
+                </p>
+                <p className="mt-0.5 truncate text-[11px] font-semibold">
+                  vs {cutoffName}
+                </p>
+                <p className="text-[9px] text-muted">
+                  Last eligible slot: #{slots}
+                </p>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="text-[14px] font-semibold tabular-nums">
+                  {cutoffProjection.confidence.toFixed(1)}
+                </p>
+                <span
+                  className={`text-[8.5px] font-semibold uppercase tracking-[0.12em] ${
+                    cutoffPassed ? "text-sage" : "text-amber"
+                  }`}
+                >
+                  {cutoffPassed ? "Passed" : "Next"}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="rounded-xl border border-line bg-cream/50 p-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">
-                Step 2 · Target
-              </p>
-              <p className="mt-0.5 truncate text-[11px] font-semibold">
-                vs {targetName}
-              </p>
-              <p className="text-[9px] text-muted">
-                {eligible ? "Cutoff passed" : "Unlocks after the cutoff"}
-              </p>
-            </div>
-            <div className="shrink-0 text-right">
-              <p className="text-[14px] font-semibold tabular-nums">
-                {targetProjection.confidence.toFixed(1)}
-              </p>
-              <span
-                className={`text-[8.5px] font-semibold uppercase tracking-[0.12em] ${
-                  eligible ? "text-sage" : "text-muted"
-                }`}
-              >
-                {eligible ? "Next" : "Locked"}
-              </span>
+          <div className="rounded-xl border border-line bg-cream/50 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+                  Step 2 · Target
+                </p>
+                <p className="mt-0.5 truncate text-[11px] font-semibold">
+                  vs {targetName}
+                </p>
+                <p className="text-[9px] text-muted">
+                  {eligible ? "Cutoff passed" : "Unlocks after the cutoff"}
+                </p>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="text-[14px] font-semibold tabular-nums">
+                  {targetProjection.confidence.toFixed(1)}
+                </p>
+                <span
+                  className={`text-[8.5px] font-semibold uppercase tracking-[0.12em] ${
+                    eligible ? "text-sage" : "text-muted"
+                  }`}
+                >
+                  {eligible ? "Next" : "Locked"}
+                </span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       <div className="mt-5">
         <div className="relative h-2 rounded-full bg-cream">
@@ -178,7 +190,7 @@ export function ConfidenceHero({
 
       <p className="mt-4 text-[10px] leading-relaxed text-muted">
         The dark marker is fandom only, before your planned votes. The filled
-        bar and the big number include them. 50 is a tie. This is a confidence
+        bar and the big number include them. 50 is a tie. This is a matchup
         score, not a win probability.
       </p>
     </Card>

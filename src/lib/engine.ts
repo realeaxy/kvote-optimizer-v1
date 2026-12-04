@@ -392,25 +392,10 @@ export function buildRecommendations(state: AppState): ShowRecommendation[] {
   });
 }
 
-export function bestAndSkip(recommendations: ShowRecommendation[]): {
-  best: ShowRecommendation;
-  skips: ShowRecommendation[];
-} {
-  const score = (item: ShowRecommendation) =>
-    item.eligible ? 1000 + item.projection.confidence : item.cutoff.confidence;
-
-  const sorted = [...recommendations].sort((a, b) => score(b) - score(a));
-  const best = sorted[0];
-  // "Skips" are shows where even the cutoff path is structurally weak.
-  const skips = sorted
-    .filter(
-      (item) =>
-        item.show.id !== best.show.id &&
-        !item.eligible &&
-        item.cutoff.confidence < TIE_LOW,
-    )
-    .slice(-2)
-    .reverse();
-
-  return { best, skips };
+export function bestPick(
+  recommendations: ShowRecommendation[],
+): ShowRecommendation {
+  return [...recommendations].sort(
+    (a, b) => b.projection.confidence - a.projection.confidence,
+  )[0];
 }

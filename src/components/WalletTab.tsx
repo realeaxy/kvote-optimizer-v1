@@ -42,6 +42,7 @@ export function WalletTab({
   onBudgetChange,
   onPaidRateChange,
   onFreeChange,
+  simple = false,
 }: {
   currency: Currency;
   budget: number;
@@ -57,6 +58,7 @@ export function WalletTab({
   onBudgetChange: (value: number) => void;
   onPaidRateChange: (value: number) => void;
   onFreeChange: (platform: PlatformId, value: number) => void;
+  simple?: boolean;
 }) {
   const paidVotes = budgetToVotes(toUsd(showSpend, currency), paidRate);
   const allocatedTotal = Math.max(0, budget - remainingBudget);
@@ -84,6 +86,9 @@ export function WalletTab({
     (a, b) =>
       Number(show.wallets.includes(b)) - Number(show.wallets.includes(a)),
   );
+  const visiblePlatforms = simple
+    ? orderedPlatforms.filter((id) => show.wallets.includes(id))
+    : orderedPlatforms;
 
   return (
     <div className="kv-fade space-y-5">
@@ -137,7 +142,7 @@ export function WalletTab({
             <p className="mt-1 text-[10px] leading-relaxed text-muted">
               Allocated {formatLocalMoney(allocatedTotal, currency)} ·{" "}
               {formatLocalMoney(remainingBudget, currency)} remaining for other
-              shows. Set each show&apos;s share in Your plan.
+              shows. Set each show&apos;s share in Plan.
             </p>
 
             <div className="mt-4">
@@ -179,8 +184,7 @@ export function WalletTab({
                 </div>
               ) : (
                 <p className="mt-1 text-[10px] text-muted">
-                  No show allocation yet. Set each show&apos;s share in Your
-                  plan.
+                  No show allocation yet. Set each show&apos;s share in Plan.
                 </p>
               )}
               <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-1.5 text-[10px] font-semibold">
@@ -277,7 +281,7 @@ export function WalletTab({
         )}
 
         <div className="mt-3 grid auto-rows-fr gap-3 sm:grid-cols-2">
-          {orderedPlatforms.map((id) =>
+          {visiblePlatforms.map((id) =>
             id === "mnetplus" ? (
               <DirectWalletCard
                 key={id}
@@ -313,22 +317,23 @@ export function WalletTab({
         )}
       </section>
 
-      <div className="grid gap-5 md:grid-cols-2">
-        <Card className="p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <Eyebrow>Paid votes for this show</Eyebrow>
-              <p className="mt-1 text-[12px] text-muted">
-                Paid votes from this show&apos;s monthly allocation.
-              </p>
+      <div className={`grid gap-5 ${simple ? "" : "md:grid-cols-2"}`}>
+        {!simple && (
+          <Card className="p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <Eyebrow>Paid votes for this show</Eyebrow>
+                <p className="mt-1 text-[12px] text-muted">
+                  Paid votes from this show&apos;s monthly allocation.
+                </p>
+              </div>
+              <Wallet
+                size={16}
+                strokeWidth={1.6}
+                className="mt-0.5 text-muted"
+                aria-hidden="true"
+              />
             </div>
-            <Wallet
-              size={16}
-              strokeWidth={1.6}
-              className="mt-0.5 text-muted"
-              aria-hidden="true"
-            />
-          </div>
           <p className="mt-4 text-[30px] font-semibold leading-none tracking-tight tabular-nums">
             {formatNumber(paidVotes)}
             <span className="ml-1.5 text-[12px] font-medium tracking-normal text-muted">
@@ -340,7 +345,7 @@ export function WalletTab({
             {formatNumber(paidRate)} votes / $1.
           </p>
           <p className="mt-1 text-[9.5px] leading-relaxed text-muted">
-            Set this show&apos;s share in Your plan. The monthly budget is a cap
+            Set this show&apos;s share in Plan. The monthly budget is a cap
             across shows.
           </p>
 
@@ -378,9 +383,10 @@ export function WalletTab({
             estimate, editable per show, and stays separate from your saved
             wallet credits.
           </p>
-        </Card>
+          </Card>
+        )}
 
-        <Card className="p-5">
+        <Card className="p-5 md:col-span-2">
           <div className="flex items-start gap-2.5">
             <Info
               size={14}
@@ -389,25 +395,29 @@ export function WalletTab({
               aria-hidden="true"
             />
             <div>
-              <p className="text-[11px] font-semibold">How free votes count</p>
+              <p className="text-[11px] font-semibold">
+                {simple
+                  ? "Only the apps linked to this show are shown."
+                  : "How free votes count"}
+              </p>
               <p className="mt-1 text-[10.5px] leading-relaxed text-muted">
-                Wallet credits are converted per vote type. When an app supports
-                both pre-vote and live, its credits are split by the show&apos;s
-                vote weights and converted at each app&apos;s rate. Live-only
-                apps use their live rate. Mnet Plus adds direct ad votes only
-                when M Countdown is selected.
+                {simple
+                  ? "Switch shows to see another app's credits. All wallet credits are saved in this browser."
+                  : "Wallet credits are converted per vote type. When an app supports both pre-vote and live, its credits are split by the show's vote weights and converted at each app's rate. Live-only apps use their live rate. Mnet Plus adds direct ad votes only when M Countdown is selected."}
               </p>
             </div>
           </div>
         </Card>
       </div>
 
-      <p className="px-1 text-[10px] leading-relaxed text-muted">
-        Wallet conversions and farming caps follow the 2026 app routines. Each
-        wallet is capped at a realistic planning maximum. Paid top-up rates are
-        editable planning estimates. The monthly budget is a cap; each show uses
-        its own allocation.
-      </p>
+      {!simple && (
+        <p className="px-1 text-[10px] leading-relaxed text-muted">
+          Wallet conversions and farming caps follow the 2026 app routines. Each
+          wallet is capped at a realistic planning maximum. Paid top-up rates are
+          editable planning estimates. The monthly budget is a cap; each show
+          uses its own allocation.
+        </p>
+      )}
     </div>
   );
 }
