@@ -28,10 +28,11 @@ No backend, no login. Everything is stored in `localStorage`.
   confidence with your plan, plus the exact delta. Both are 0–100 projected
   weighted shares; 50 is a tie. This keeps fandom strength and your personal
   votes separate instead of blending them into one unexplained number.
-- **One budget, set in Wallet** — the monthly budget converts to votes at the
-  selected show's editable votes-per-$1 rate. The plan card shows the budget
-  and the paid spend, with a “Change budget” link; it does not duplicate the
-  budget control.
+- **Monthly budget cap + per-show allocation** — set the monthly budget once in
+  Wallet, then give each show its own share in Your plan. The plan uses only
+  that show's allocation; the rest stays available for other shows. The plan
+  card shows the monthly budget, the paid spend, the allocation slider and the
+  remaining budget.
 - **2026 free-vote wallet** — Mubeat Heart Beats, Muniverse Ad Lumys, LiNC
   Fan Points, Higher Rubies, Idol Champ Ruby Chamsims and Fancast Blue Hearts,
   with per-app conversion rates and ad-farming caps. Each wallet is capped at a
@@ -111,6 +112,13 @@ URL is derived from `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`; set
   forecasts.
 - **The strongest matchup** is the show with the highest confidence for the
   current plan. It is not a marginal-ROI calculation.
+- **Budget is a shared monthly cap.** Set it once in Wallet. Each show has its
+  own allocation in Your plan; the plan uses only that allocation, and the
+  remaining budget stays available for other shows. Reducing the monthly budget
+  scales existing allocations down proportionally.
+- **Allocations start at 0.** No show receives paid budget automatically. Move
+  the “Paid budget for this show” slider or use the remaining budget to
+  allocate. Free wallet votes still apply without an allocation.
 - **Paid rates are editable per show.** The default 180–400 votes/$1 values are
   planning estimates. Change them in the Wallet tab to match the packs you
   actually buy.
@@ -121,14 +129,12 @@ URL is derived from `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`; set
   only to M Countdown.
 - **The Show** has no 2026 saveable wallet mapped, so its free-vote balance is 0
   and it is funded by the paid top-up capacity.
-- **Budget** is set only in Wallet and capped at 1,000 in the selected currency.
-  The full budget is applied to the selected show; switching shows re-runs it
-  against that show's weights, wallets and rate. Each wallet has a per-app
-  planning maximum shown on its card.
+- **Budget cap.** The monthly budget is capped at 1,000 in the selected
+  currency. Each wallet has a per-app planning maximum shown on its card.
 
 ## Storage
 
-`localStorage` uses schema v4. Older schemas are migrated: budget, group, show,
+`localStorage` uses schema v5. Older schemas are migrated: budget, group, show,
 wallet credits and strength scores are preserved; the named rival and per-show
-paid rates fall back to their defaults when absent. The old vote-drop
-allocation is ignored because the plan is now driven by the budget.
+paid rates fall back to their defaults when absent. Per-show allocations start
+at 0 for older states; the old vote-drop allocation is ignored.

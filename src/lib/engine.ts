@@ -359,13 +359,11 @@ export function project(
   };
 }
 
-export function buildRecommendations(
-  state: AppState,
-  usd: number,
-): ShowRecommendation[] {
+export function buildRecommendations(state: AppState): ShowRecommendation[] {
   return SHOWS.map((show) => {
     const rate = paidRateFor(state, show);
-    const plan = buildVotePlan(state.free, usd, show, rate);
+    const spendUsd = toUsd(state.spend[show.id] ?? 0, state.currency);
+    const plan = buildVotePlan(state.free, spendUsd, show, rate);
     return {
       show,
       projection: project(show, state.strengths, state.competitor, plan, rate),

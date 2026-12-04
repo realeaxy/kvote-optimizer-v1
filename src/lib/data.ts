@@ -6,6 +6,7 @@ import type {
   PlatformId,
   Show,
   ShowId,
+  ShowSpend,
   StrengthKey,
 } from "./types";
 
@@ -368,6 +369,7 @@ export const DEFAULT_STATE: AppState = {
   rivalKey: "custom",
   currency: "USD",
   budget: 60,
+  spend: Object.fromEntries(SHOWS.map((show) => [show.id, 0])) as ShowSpend,
   free: {
     mubeat: 18_000,
     muniverse: 2_000,

@@ -1,13 +1,27 @@
 "use client";
 
 import { Info, Megaphone, Minus, Plus, Wallet } from "lucide-react";
-import type { Currency, FreeCredits, PlatformId, Show } from "@/lib/types";
-import { MAX_BUDGET, MAX_PAID_RATE, MIN_PAID_RATE, PLATFORM_ORDER, PLATFORMS } from "@/lib/data";
+import type {
+  Currency,
+  FreeCredits,
+  PlatformId,
+  Show,
+  ShowSpend,
+} from "@/lib/types";
+import {
+  MAX_BUDGET,
+  MAX_PAID_RATE,
+  MIN_PAID_RATE,
+  PLATFORM_ORDER,
+  PLATFORMS,
+  SHOWS,
+} from "@/lib/data";
 import {
   budgetToVotes,
   platformFreeVotesForShow,
+  toUsd,
 } from "@/lib/engine";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { formatLocalMoney, formatMoney, formatNumber } from "@/lib/format";
 import { Card, Eyebrow, Segmented } from "./ui";
 import { RangeSlider } from "./RangeSlider";
 
@@ -17,6 +31,9 @@ export function WalletTab({
   currency,
   budget,
   budgetUsd,
+  showSpend,
+  remainingBudget,
+  spend,
   paidRate,
   free,
   freeVotes,
@@ -29,6 +46,9 @@ export function WalletTab({
   currency: Currency;
   budget: number;
   budgetUsd: number;
+  showSpend: number;
+  remainingBudget: number;
+  spend: ShowSpend;
   paidRate: number;
   free: FreeCredits;
   freeVotes: number;
@@ -38,7 +58,9 @@ export function WalletTab({
   onPaidRateChange: (value: number) => void;
   onFreeChange: (platform: PlatformId, value: number) => void;
 }) {
-  const paidVotes = budgetToVotes(budgetUsd, paidRate);
+  const paidVotes = budgetToVotes(toUsd(showSpend, currency), paidRate);
+  const allocatedTotal = Math.max(0, budget - remainingBudget);
+  const allocatedShows = SHOWS.filter((item) => (spend[item.id] ?? 0) > 0);
   const otherCurrency: Currency = currency === "USD" ? "EUR" : "USD";
   const directVotes = show.wallets.reduce((total, id) => {
     const platform = PLATFORMS[id];
@@ -112,6 +134,12 @@ export function WalletTab({
               paid top-up uses USD estimates
             </p>
 
+            <p className="mt-1 text-[10px] leading-relaxed text-muted">
+              Allocated {formatLocalMoney(allocatedTotal, currency)} ·{" "}
+              {formatLocalMoney(remainingBudget, currency)} remaining for other
+              shows. Set each show&apos;s share in Your plan.
+            </p>
+
             <div className="mt-4">
               <RangeSlider
                 value={budget}
@@ -127,6 +155,38 @@ export function WalletTab({
                 <span>
                   {SYMBOLS[currency]}
                   {formatNumber(MAX_BUDGET)}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-4 border-t border-line pt-3">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-muted">
+                Allocation by show
+              </p>
+              {allocatedShows.length > 0 ? (
+                <div className="mt-1.5 space-y-1">
+                  {allocatedShows.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-2 text-[10px]"
+                    >
+                      <span className="truncate text-muted">{item.short}</span>
+                      <span className="tabular-nums">
+                        {formatLocalMoney(spend[item.id] ?? 0, currency)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-1 text-[10px] text-muted">
+                  No show allocation yet. Set each show&apos;s share in Your
+                  plan.
+                </p>
+              )}
+              <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-1.5 text-[10px] font-semibold">
+                <span>Remaining</span>
+                <span className="tabular-nums">
+                  {formatLocalMoney(remainingBudget, currency)}
                 </span>
               </div>
             </div>
@@ -180,7 +240,7 @@ export function WalletTab({
               )}
               <div className="text-right">
                 <p className="text-[9px] uppercase tracking-[0.13em] text-white/45">
-                  Paid capacity
+                  Paid votes
                 </p>
                 <p className="mt-0.5 text-[13px] font-semibold tabular-nums">
                   {formatNumber(paidVotes)}
@@ -257,9 +317,9 @@ export function WalletTab({
         <Card className="p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <Eyebrow>Paid top-up capacity</Eyebrow>
+              <Eyebrow>Paid votes for this show</Eyebrow>
               <p className="mt-1 text-[12px] text-muted">
-                Votes your full budget can buy for {show.short}.
+                Paid votes from this show&apos;s monthly allocation.
               </p>
             </div>
             <Wallet
@@ -276,9 +336,12 @@ export function WalletTab({
             </span>
           </p>
           <p className="mt-2 text-[10.5px] text-muted">
-            {formatMoney(budgetUsd, currency)}
-            {currency === "EUR" && ` (≈ ${formatMoney(budgetUsd, "USD")})`} at ~
+            {formatLocalMoney(showSpend, currency)} allocated at ~
             {formatNumber(paidRate)} votes / $1.
+          </p>
+          <p className="mt-1 text-[9.5px] leading-relaxed text-muted">
+            Set this show&apos;s share in Your plan. The monthly budget is a cap
+            across shows.
           </p>
 
           <div className="mt-3 rounded-xl border border-line bg-cream/60 p-3">
@@ -342,7 +405,8 @@ export function WalletTab({
       <p className="px-1 text-[10px] leading-relaxed text-muted">
         Wallet conversions and farming caps follow the 2026 app routines. Each
         wallet is capped at a realistic planning maximum. Paid top-up rates are
-        editable planning estimates.
+        editable planning estimates. The monthly budget is a cap; each show uses
+        its own allocation.
       </p>
     </div>
   );

@@ -16,11 +16,13 @@ import type {
   AppState,
   FreeCredits,
   PaidRates,
+  ShowSpend,
   StrengthKey,
 } from "@/lib/types";
 
-const STORAGE_KEY = "kvote-optimizer:v4";
+const STORAGE_KEY = "kvote-optimizer:v5";
 const LEGACY_KEYS = [
+  "kvote-optimizer:v4",
   "kvote-optimizer:v3",
   "kvote-optimizer:v2",
   "kvote-optimizer:v1",
@@ -119,6 +121,28 @@ function mergeState(
     return accumulator;
   }, {} as PaidRates);
 
+  const budget = asNumber(parsed.budget, DEFAULT_STATE.budget, 0, MAX_BUDGET);
+  const rawSpend = SHOWS.reduce((accumulator, show) => {
+    accumulator[show.id] = asNumber(
+      parsed.spend?.[show.id],
+      0,
+      0,
+      MAX_BUDGET,
+    );
+    return accumulator;
+  }, {} as ShowSpend);
+  const rawSpendTotal = Object.values(rawSpend).reduce(
+    (sum, value) => sum + value,
+    0,
+  );
+  const spendFactor =
+    rawSpendTotal > budget && rawSpendTotal > 0 ? budget / rawSpendTotal : 1;
+  const spend = SHOWS.reduce((accumulator, show) => {
+    accumulator[show.id] =
+      Math.round(rawSpend[show.id] * spendFactor * 100) / 100;
+    return accumulator;
+  }, {} as ShowSpend);
+
   return {
     ...DEFAULT_STATE,
     ...parsed,
@@ -130,7 +154,8 @@ function mergeState(
       SHOWS.find((show) => show.id === parsed.showId)?.id ??
       DEFAULT_STATE.showId,
     currency: parsed.currency === "EUR" ? "EUR" : "USD",
-    budget: asNumber(parsed.budget, DEFAULT_STATE.budget, 0, MAX_BUDGET),
+    budget,
+    spend,
     free,
     strengths: mergeStrengths(parsed.strengths, strengthsFallback),
     competitor: mergeStrengths(parsed.competitor, rivalFallback),
@@ -153,9 +178,9 @@ export function usePersistentState() {
       const raw = current ?? legacy;
 
       if (raw) {
-        // v4 replaces the win-probability model with a confidence share and
-        // adds a named rival plus per-show paid rates. Wallet, budget and
-        // strength settings are preserved from older schemas.
+        // v5 adds per-show budget allocations so the monthly budget is a shared
+        // cap, not an automatic full spend on one show. Older settings are
+        // preserved; a missing allocation starts at 0.
         setState(
           mergeState(JSON.parse(raw) as Partial<AppState>, {
             resetWallet: !current,

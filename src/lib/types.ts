@@ -66,6 +66,8 @@ export type FreeCredits = Record<PlatformId, number>;
 
 export type PaidRates = Record<ShowId, number>;
 
+export type ShowSpend = Record<ShowId, number>;
+
 export type AppState = {
   groupName: string;
   groupKey: string;
@@ -73,6 +75,7 @@ export type AppState = {
   rivalKey: string;
   currency: Currency;
   budget: number;
+  spend: ShowSpend;
   free: FreeCredits;
   showId: ShowId;
   strengths: Record<StrengthKey, number>;

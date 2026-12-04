@@ -32,6 +32,17 @@ export function formatMoney(
   }).format(value);
 }
 
+/** Format an amount already expressed in the selected currency. */
+export function formatLocalMoney(value: number, currency: Currency): string {
+  const maximumFractionDigits = value >= 100 ? 0 : 2;
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    maximumFractionDigits,
+    minimumFractionDigits: 0,
+  }).format(value);
+}
+
 export function formatSigned(value: number, digits = 1): string {
   const fixed = Math.abs(value) < 0.05 ? 0 : value;
   return `${fixed > 0 ? "+" : ""}${fixed.toFixed(digits)}`;

@@ -42,18 +42,18 @@ export function StatusBanner({
       title = "Structurally behind";
       message = `Even the maximum plan does not reach a tie on ${projection.show.name}. This matchup is unfavorable; consider another show.`;
     } else if (!canReachWithMax) {
-      title = "Out of reach even at max budget";
-      message = `Reaching a tie needs ~${formatNumber(extraVotes)} more votes${cost}. Even the maximum budget falls short, so votes alone may not flip this matchup.`;
+      title = "Out of reach with the remaining budget";
+      message = `Reaching a tie needs ~${formatNumber(extraVotes)} more votes${cost}. Even giving this show all remaining budget falls short; reallocate from other shows or raise the monthly budget.`;
     } else {
       title = "Rival is ahead";
-      message = `You are ${pointsFromTie} points below a tie. Add ~${formatNumber(extraVotes)} more votes${cost} to reach it. Raise the budget in Wallet.`;
+      message = `You are ${pointsFromTie} points below a tie. Add ~${formatNumber(extraVotes)} more votes${cost} to reach it. Increase this show's allocation or raise the monthly budget.`;
     }
   } else if (projection.status === "close") {
     title = "No clear favorite";
     if (extraVotes > 0 && canReachWithMax) {
-      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, within 5 points of a tie (45–55). Add ~${formatNumber(extraVotes)} more votes${cost} to move above it. Raise the budget in Wallet.`;
+      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, within 5 points of a tie (45–55). Add ~${formatNumber(extraVotes)} more votes${cost} to move above it. Increase this show's allocation or raise the monthly budget.`;
     } else if (extraVotes > 0) {
-      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, within 5 points of a tie (45–55). Reaching 50 would need ~${formatNumber(extraVotes)} more votes${cost}, beyond the maximum budget. The indices matter more than votes here.`;
+      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, within 5 points of a tie (45–55). Reaching 50 would need ~${formatNumber(extraVotes)} more votes${cost}, beyond all remaining budget. Reallocate from other shows or raise the monthly budget.`;
     } else {
       message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, within 5 points of a tie (45–55). Small changes in indices or votes can move it either way.`;
     }

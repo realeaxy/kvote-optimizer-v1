@@ -8,10 +8,11 @@ import type {
   ShowRecommendation,
   StrengthKey,
 } from "@/lib/types";
-import { MAX_BUDGET, PRE_VOTE_CATEGORIES } from "@/lib/data";
+import { PRE_VOTE_CATEGORIES } from "@/lib/data";
 import { budgetToVotes, toUsd } from "@/lib/engine";
-import { formatMoney, formatNumber, formatSigned } from "@/lib/format";
+import { formatLocalMoney, formatMoney, formatNumber, formatSigned } from "@/lib/format";
 import { Card, Eyebrow } from "./ui";
+import { RangeSlider } from "./RangeSlider";
 import { RawScoreField } from "./RawScoreField";
 import { StatusBanner } from "./StatusBanner";
 import { ShowSelector } from "./ShowSelector";
@@ -29,7 +30,9 @@ export function SimulatorTab({
   projection,
   recommendations,
   currency,
-  budget,
+  monthlyBudget,
+  showSpend,
+  remainingBudget,
   paidRate,
   groupName,
   groupKey,
@@ -38,6 +41,7 @@ export function SimulatorTab({
   strengths,
   competitor,
   onShowChange,
+  onShowSpendChange,
   onStrengthChange,
   onGroupChange,
   onRivalChange,
@@ -46,7 +50,9 @@ export function SimulatorTab({
   projection: Projection;
   recommendations: ShowRecommendation[];
   currency: Currency;
-  budget: number;
+  monthlyBudget: number;
+  showSpend: number;
+  remainingBudget: number;
   paidRate: number;
   groupName: string;
   groupKey: string;
@@ -55,6 +61,7 @@ export function SimulatorTab({
   strengths: Record<StrengthKey, number>;
   competitor: Record<StrengthKey, number>;
   onShowChange: (id: ShowId) => void;
+  onShowSpendChange: (value: number) => void;
   onStrengthChange: (
     side: "you" | "rival",
     key: StrengthKey,
@@ -66,10 +73,13 @@ export function SimulatorTab({
 }) {
   const show = projection.show;
   const plan = projection.votePlan;
-  const budgetUsd = toUsd(budget, currency);
   const paidSpendUsd = paidRate > 0 ? plan.paid / paidRate : 0;
+  const maxShowSpend = showSpend + remainingBudget;
   const maxVotes =
-    plan.free + budgetToVotes(toUsd(MAX_BUDGET, currency), paidRate);
+    plan.free + budgetToVotes(toUsd(maxShowSpend, currency), paidRate);
+  const allocatedTotal = Math.max(0, monthlyBudget - remainingBudget);
+  const allocationPercent =
+    monthlyBudget > 0 ? (allocatedTotal / monthlyBudget) * 100 : 0;
   const hasPreVote = PRE_VOTE_CATEGORIES.some(
     (key) => show.weights[key] !== undefined,
   );
@@ -129,7 +139,7 @@ export function SimulatorTab({
                   Monthly budget
                 </p>
                 <p className="mt-0.5 text-[13px] font-semibold tabular-nums">
-                  {formatMoney(budgetUsd, currency)}
+                  {formatLocalMoney(monthlyBudget, currency)}
                 </p>
               </div>
               <div className="rounded-xl border border-line bg-cream/60 px-3 py-2.5">
@@ -142,6 +152,67 @@ export function SimulatorTab({
               </div>
             </div>
 
+            <div className="mt-3 rounded-xl border border-line bg-cream/50 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-muted">
+                  Paid budget for this show
+                </p>
+                <p className="text-[11px] font-semibold tabular-nums">
+                  {formatLocalMoney(showSpend, currency)}
+                </p>
+              </div>
+              <div className="mt-2">
+                <RangeSlider
+                  value={showSpend}
+                  min={0}
+                  max={maxShowSpend}
+                  step={0.01}
+                  onChange={onShowSpendChange}
+                  ariaLabel={`Paid budget for ${show.short}`}
+                  tone="rose"
+                />
+                <div className="mt-1 flex justify-between text-[9.5px] tabular-nums text-muted">
+                  <span>{formatLocalMoney(0, currency)}</span>
+                  <span>max {formatLocalMoney(maxShowSpend, currency)}</span>
+                </div>
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <p className="text-[9.5px] leading-relaxed text-muted">
+                  Monthly cap shared across shows.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onShowSpendChange(maxShowSpend)}
+                  disabled={remainingBudget <= 0}
+                  className="shrink-0 rounded-full border border-line bg-surface px-2.5 py-1 text-[9.5px] font-semibold text-muted transition hover:border-ink/20 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Use remaining
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-3 rounded-xl border border-line bg-cream/50 p-3">
+              <div className="flex items-center justify-between gap-2 text-[9.5px] text-muted">
+                <span>Monthly allocation</span>
+                <span className="tabular-nums">
+                  {formatLocalMoney(allocatedTotal, currency)} /{" "}
+                  {formatLocalMoney(monthlyBudget, currency)}
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line">
+                <div
+                  className="h-full rounded-full bg-rose transition-[width] duration-300 ease-out"
+                  style={{
+                    width: `${Math.min(100, Math.max(0, allocationPercent))}%`,
+                  }}
+                />
+              </div>
+              <p className="mt-1 text-[9.5px] text-muted">
+                Remaining {formatLocalMoney(remainingBudget, currency)} for other
+                shows.
+              </p>
+            </div>
+
             <div className="mt-2 flex items-center justify-between gap-2">
               <p className="text-[10px] text-muted">
                 ~{formatNumber(paidRate)} votes / $1 · editable in Wallet
@@ -152,7 +223,7 @@ export function SimulatorTab({
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1.5 text-[10px] font-semibold text-muted transition hover:border-ink/20 hover:text-ink"
               >
                 <Wallet size={12} strokeWidth={1.75} aria-hidden="true" />
-                Change budget
+                Monthly budget
               </button>
             </div>
 
@@ -207,11 +278,18 @@ export function SimulatorTab({
               <span className="font-semibold text-ink">
                 {formatSigned(projection.planDelta)}
               </span>{" "}
-              confidence points vs fandom only. Free credits are split between
-              pre-vote and live by the show&apos;s vote weights, then converted
-              at each app&apos;s rate. Extra votes have diminishing returns once
-              a category is already dominated — that is why the impact grows
-              more slowly at higher budgets.
+              confidence points vs fandom only. This show uses{" "}
+              <span className="font-semibold text-ink">
+                {formatLocalMoney(showSpend, currency)}
+              </span>{" "}
+              of your {formatLocalMoney(monthlyBudget, currency)} monthly budget;{" "}
+              {remainingBudget > 0
+                ? `${formatLocalMoney(remainingBudget, currency)} is still available for other shows.`
+                : "the rest is allocated to other shows."}{" "}
+              Free credits are split between pre-vote and live by the show&apos;s
+              vote weights, then converted at each app&apos;s rate. Extra votes
+              have diminishing returns once a category is already dominated —
+              that is why the impact grows more slowly at higher allocations.
             </p>
           </Card>
         </div>

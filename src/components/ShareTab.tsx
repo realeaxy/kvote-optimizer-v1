@@ -325,9 +325,10 @@ export function ShareTab({
                 <span className="font-semibold text-ink">
                   How the pick is made.
                 </span>{" "}
-                Every show is scored from your fandom indices, pre-vote ranking
-                and planned votes. The card highlights the strongest matchup,
-                your current pick for comparison, and any rival-favored show.
+                Every show is scored from your fandom indices, pre-vote ranking,
+                planned votes and each show&apos;s budget allocation. The card
+                highlights the strongest matchup, your current pick for
+                comparison, and any rival-favored show.
               </p>
             </div>
           </Card>

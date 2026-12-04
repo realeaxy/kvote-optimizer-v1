@@ -11,7 +11,13 @@ import {
   PRESET_GROUPS_BY_ID,
 } from "@/lib/data";
 import { buildRecommendations, paidRateFor, toUsd } from "@/lib/engine";
-import type { Currency, PlatformId, StrengthKey, TabId } from "@/lib/types";
+import type {
+  Currency,
+  PlatformId,
+  ShowSpend,
+  StrengthKey,
+  TabId,
+} from "@/lib/types";
 import { usePersistentState } from "@/hooks/usePersistentState";
 import { SimulatorTab } from "@/components/SimulatorTab";
 import { WalletTab } from "@/components/WalletTab";
@@ -25,8 +31,8 @@ export default function Home() {
 
   const budgetUsd = toUsd(state.budget, state.currency);
   const recommendations = useMemo(
-    () => buildRecommendations(state, budgetUsd),
-    [state, budgetUsd],
+    () => buildRecommendations(state),
+    [state],
   );
   const selected =
     recommendations.find((item) => item.show.id === state.showId) ??
@@ -35,6 +41,12 @@ export default function Home() {
   const projection = selected.projection;
   const paidRate = paidRateFor(state, show);
   const freeVotes = projection.votePlan.free;
+  const showSpend = state.spend[show.id] ?? 0;
+  const totalSpend = Object.values(state.spend).reduce(
+    (sum, amount) => sum + amount,
+    0,
+  );
+  const remainingBudget = Math.max(0, state.budget - totalSpend);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -97,28 +109,68 @@ export default function Home() {
     );
   };
 
+  const scaleSpend = (spend: ShowSpend, budget: number): ShowSpend => {
+    const total = Object.values(spend).reduce((sum, amount) => sum + amount, 0);
+    if (total <= budget || total === 0) return spend;
+    const factor = budget / total;
+    return Object.fromEntries(
+      Object.entries(spend).map(([id, amount]) => [
+        id,
+        Math.round(amount * factor * 100) / 100,
+      ]),
+    ) as ShowSpend;
+  };
+
   const updateCurrency = (currency: Currency) =>
     setState((previous) => {
       if (previous.currency === currency) return previous;
-      const converted =
-        currency === "EUR"
-          ? previous.budget * EUR_PER_USD
-          : previous.budget / EUR_PER_USD;
+      const factor = currency === "EUR" ? EUR_PER_USD : 1 / EUR_PER_USD;
+      const convert = (value: number) =>
+        Math.round(value * factor * 100) / 100;
+      const nextBudget = Math.min(
+        MAX_BUDGET,
+        Math.max(0, convert(previous.budget)),
+      );
+      const convertedSpend = Object.fromEntries(
+        Object.entries(previous.spend).map(([id, amount]) => [
+          id,
+          convert(amount),
+        ]),
+      ) as ShowSpend;
       return {
         ...previous,
         currency,
-        budget: Math.min(
-          MAX_BUDGET,
-          Math.max(0, Math.round(converted * 100) / 100),
-        ),
+        budget: nextBudget,
+        spend: scaleSpend(convertedSpend, nextBudget),
       };
     });
 
   const updateBudget = (value: number) =>
-    setState((previous) => ({
-      ...previous,
-      budget: Math.min(MAX_BUDGET, Math.max(0, value)),
-    }));
+    setState((previous) => {
+      const nextBudget = Math.min(MAX_BUDGET, Math.max(0, value));
+      return {
+        ...previous,
+        budget: nextBudget,
+        spend: scaleSpend(previous.spend, nextBudget),
+      };
+    });
+
+  const updateShowSpend = (value: number) =>
+    setState((previous) => {
+      const otherSpend = Object.entries(previous.spend).reduce(
+        (sum, [id, amount]) => (id === show.id ? sum : sum + amount),
+        0,
+      );
+      const max = Math.max(0, previous.budget - otherSpend);
+      return {
+        ...previous,
+        spend: {
+          ...previous.spend,
+          [show.id]:
+            Math.round(Math.min(max, Math.max(0, value)) * 100) / 100,
+        },
+      };
+    });
 
   const updatePaidRate = (value: number) =>
     setState((previous) => ({
@@ -190,7 +242,9 @@ export default function Home() {
             projection={projection}
             recommendations={recommendations}
             currency={state.currency}
-            budget={state.budget}
+            monthlyBudget={state.budget}
+            showSpend={showSpend}
+            remainingBudget={remainingBudget}
             paidRate={paidRate}
             groupName={state.groupName.trim() || "Custom group"}
             groupKey={state.groupKey}
@@ -201,6 +255,7 @@ export default function Home() {
             onShowChange={(id) =>
               setState((previous) => ({ ...previous, showId: id }))
             }
+            onShowSpendChange={updateShowSpend}
             onStrengthChange={updateStrength}
             onGroupChange={updateGroup}
             onRivalChange={updateRival}
@@ -213,6 +268,9 @@ export default function Home() {
             currency={state.currency}
             budget={state.budget}
             budgetUsd={budgetUsd}
+            showSpend={showSpend}
+            remainingBudget={remainingBudget}
+            spend={state.spend}
             paidRate={paidRate}
             free={state.free}
             freeVotes={freeVotes}
