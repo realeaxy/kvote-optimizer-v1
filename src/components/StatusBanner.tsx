@@ -7,7 +7,7 @@ import { formatMoney, formatNumber } from "@/lib/format";
 
 const ICONS = {
   behind: ShieldAlert,
-  level: AlertTriangle,
+  close: AlertTriangle,
   ahead: TrendingUp,
 };
 
@@ -36,7 +36,7 @@ export function StatusBanner({
     extraVotes > 0 && projection.extraCostUsd === 0
       ? " Your saved free votes cover it."
       : "";
-  const pointsFromLevel = Math.abs(50 - projection.confidence).toFixed(1);
+  const pointsFromTie = Math.abs(50 - projection.confidence).toFixed(1);
 
   let title = "You are ahead";
   let message = "";
@@ -44,22 +44,22 @@ export function StatusBanner({
   if (projection.status === "behind") {
     if (projection.requiredVotes === null) {
       title = "Structurally behind";
-      message = `Even a maximum simulated plan does not reach level on ${projection.show.name}. This matchup is unfavorable; consider another show.`;
+      message = `Even the maximum plan does not reach a tie on ${projection.show.name}. This matchup is unfavorable; consider another show.`;
     } else if (!canReachWithMax) {
       title = "Out of reach even at max budget";
-      message = `Reaching level needs ~${formatNumber(extraVotes)} more votes${cost}. Even the maximum budget falls short, so votes alone may not flip this matchup.`;
+      message = `Reaching a tie needs ~${formatNumber(extraVotes)} more votes${cost}. Even the maximum budget falls short, so votes alone may not flip this matchup.`;
     } else {
       title = "Rival is ahead on fandom strength";
-      message = `You are ${pointsFromLevel} points below level. Add ~${formatNumber(extraVotes)} more votes${cost} to reach it.${freeNote}`;
+      message = `You are ${pointsFromTie} points below a tie. Add ~${formatNumber(extraVotes)} more votes${cost} to reach it.${freeNote}`;
     }
-  } else if (projection.status === "level") {
-    title = "Level matchup";
+  } else if (projection.status === "close") {
+    title = "No clear favorite";
     if (extraVotes > 0 && canReachWithMax) {
-      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, inside the level band (45–55). Add ~${formatNumber(extraVotes)} more votes${cost} to move above it.${freeNote}`;
+      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, within 5 points of a tie (45–55). Add ~${formatNumber(extraVotes)} more votes${cost} to move above it.${freeNote}`;
     } else if (extraVotes > 0) {
-      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, inside the level band (45–55). Reaching 50 would need ~${formatNumber(extraVotes)} more votes${cost}, beyond the maximum budget. The indices matter more than votes here.`;
+      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, within 5 points of a tie (45–55). Reaching 50 would need ~${formatNumber(extraVotes)} more votes${cost}, beyond the maximum budget. The indices matter more than votes here.`;
     } else {
-      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, inside the level band (45–55). Small changes in indices or votes can move it either way.`;
+      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, within 5 points of a tie (45–55). Small changes in indices or votes can move it either way.`;
     }
   } else {
     title = "You are ahead on fandom strength";

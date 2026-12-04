@@ -20,8 +20,8 @@ import type {
 } from "./types";
 
 export const MAX_SIM_VOTES = MAX_ALLOCATION;
-export const LEVEL_LOW = 45;
-export const LEVEL_HIGH = 55;
+export const TIE_LOW = 45;
+export const TIE_HIGH = 55;
 
 export function toUsd(amount: number, currency: Currency): number {
   return currency === "USD" ? amount : amount / EUR_PER_USD;
@@ -181,7 +181,7 @@ function rawScores(
   return { scoreYou, rows };
 }
 
-function requiredVotesForLevel(
+function requiredVotesForTie(
   show: Show,
   strengths: Record<StrengthKey, number>,
   competitor: Record<StrengthKey, number>,
@@ -209,8 +209,8 @@ function requiredVotesForLevel(
 }
 
 export function statusFromConfidence(confidence: number): Status {
-  if (confidence < LEVEL_LOW) return "behind";
-  if (confidence <= LEVEL_HIGH) return "level";
+  if (confidence < TIE_LOW) return "behind";
+  if (confidence <= TIE_HIGH) return "close";
   return "ahead";
 }
 
@@ -231,7 +231,7 @@ export function project(
   const confidence = Math.round(rawYou * 10) / 10;
   const scoreRival = Math.round((100 - rawYou) * 10) / 10;
   const gap = Math.round((rawYou - (100 - rawYou)) * 100) / 100;
-  const requiredVotes = requiredVotesForLevel(
+  const requiredVotes = requiredVotesForTie(
     show,
     strengths,
     competitor,
@@ -300,7 +300,7 @@ export function bestAndSkip(recommendations: ShowRecommendation[]): {
     .filter(
       (item) =>
         item.show.id !== best.show.id &&
-        item.projection.confidence < LEVEL_LOW,
+        item.projection.confidence < TIE_LOW,
     )
     .slice(-2)
     .reverse();

@@ -80,7 +80,7 @@ export type AppState = {
   paidRates: PaidRates;
 };
 
-export type Status = "behind" | "level" | "ahead";
+export type Status = "behind" | "close" | "ahead";
 
 export type ScoreRow = {
   key: CategoryKey;

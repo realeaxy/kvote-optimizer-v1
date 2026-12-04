@@ -16,9 +16,9 @@ export const STATUS_META: Record<Status, StatusMeta> = {
     badge: "border-danger/20 bg-danger-soft text-danger",
     banner: "border-danger/20 bg-danger-soft text-danger",
   },
-  level: {
-    label: "Level",
-    eyebrow: "Too close",
+  close: {
+    label: "Too close",
+    eyebrow: "Too close to call",
     dot: "bg-amber",
     badge: "border-amber/20 bg-amber-soft text-amber",
     banner: "border-amber/20 bg-amber-soft text-amber",

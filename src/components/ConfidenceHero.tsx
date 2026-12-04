@@ -50,7 +50,7 @@ export function ConfidenceHero({
         </div>
         <div className="mt-2 flex justify-between text-[10px] font-medium uppercase tracking-[0.14em] text-muted">
           <span>0</span>
-          <span>50 = level</span>
+          <span>50 = tied</span>
           <span>100</span>
         </div>
       </div>
@@ -88,7 +88,7 @@ export function ConfidenceHero({
 
       <p className="mt-4 text-[10px] leading-relaxed text-muted">
         Projected weighted score share from the fandom indices and your planned
-        votes. 50 is level. This is a confidence score, not a win probability.
+        votes. 50 is a tie. This is a confidence score, not a win probability.
       </p>
     </Card>
   );

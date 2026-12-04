@@ -7,13 +7,13 @@ import { Monogram } from "./Monogram";
 
 const DARK_BADGES = {
   behind: "border-[#C98F95]/35 bg-[#C98F95]/10 text-[#E3B6B6]",
-  level: "border-[#D7B57C]/35 bg-[#D7B57C]/10 text-[#E3C99B]",
+  close: "border-[#D7B57C]/35 bg-[#D7B57C]/10 text-[#E3C99B]",
   ahead: "border-[#9DBBA3]/35 bg-[#9DBBA3]/10 text-[#BCD3C0]",
 } as const;
 
 const DARK_LABELS = {
   behind: "Rival ahead",
-  level: "Level",
+  close: "Too close",
   ahead: "You ahead",
 } as const;
 

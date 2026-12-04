@@ -25,7 +25,7 @@ No backend, no login. Everything is stored in `localStorage`.
   is the 0–10,000 score derived from the show app's pre-vote ranking. Presets
   are sample profiles; paste the current values.
 - **Confidence score, not a win probability** — a 0–100 projected weighted
-  score share. 50 is level. It is explicitly labelled as a confidence score so
+  score share. 50 is a tie. It is explicitly labelled as a confidence score so
   the app never pretends to forecast the final result.
 - **Budget → votes automatically** — enter a monthly budget and the app
   converts it at the selected show's editable votes-per-$1 rate. Wallet credits
@@ -37,7 +37,7 @@ No backend, no login. Everything is stored in `localStorage`.
 - **Mnet Plus direct ads** — no saved credits; the 5 pre-vote ads + 1 live ad
   per day (6 votes) are applied automatically when M Countdown is selected.
 - **Show selector** — the seven major shows with their scoring weights and a
-  muted matchup dot (you ahead / level / rival ahead) in a responsive grid.
+  muted matchup dot (you ahead / too close / rival ahead) in a responsive grid.
 - **SHOW K-POP (Arirang TV)** — Digital 45%, Pre-Vote 15%, Live Vote 15%,
   Physical 10%, SNS 10%, Broadcast 5%. Mubeat covers both vote categories,
   which together are 30% of the score.
@@ -80,7 +80,7 @@ URL is derived from `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`; set
 
 - **Confidence is a share, not a probability.** Each category is scored as a
   head-to-head share: `you / (you + rival)`. The confidence is the weighted
-  average of those shares, so it always lands between 0 and 100 and 50 is level.
+  average of those shares, so it always lands between 0 and 100 and 50 is a tie.
   A value of 62 means "projected to take 62% of the weighted score", not "62%
   chance to win".
 - **Data sources.** Digital is the CIRCLE Global K-pop Chart (streaming),
@@ -97,8 +97,9 @@ URL is derived from `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`; set
 - **No hidden boosts.** The previous `+20` drop boost, live-vote prior and
   logistic probability curve are gone. The table in the app adds up to the
   confidence score directly.
-- **Level band.** For display only, 45–55 is labelled "Level", below 45 "Rival
-  ahead" and above 55 "You ahead". These are descriptive bands, not forecasts.
+- **Too-close band.** For display only, 45–55 is labelled "Too close", below 45
+  "Rival ahead" and above 55 "You ahead". These are descriptive bands, not
+  forecasts.
 - **The strongest matchup** is the show with the highest confidence for the
   current plan. It is not a marginal-ROI calculation.
 - **Paid rates are editable per show.** The default 180–400 votes/$1 values are
