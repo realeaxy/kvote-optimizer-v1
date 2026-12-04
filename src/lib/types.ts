@@ -93,10 +93,27 @@ export type ScoreRow = {
   isVote: boolean;
 };
 
+export type VoteBucket = {
+  free: number;
+  paid: number;
+  total: number;
+};
+
+export type VotePlan = {
+  total: number;
+  free: number;
+  paid: number;
+  preVote: VoteBucket;
+  liveVote: VoteBucket;
+};
+
 export type Projection = {
   show: Show;
   votes: number;
+  votePlan: VotePlan;
   confidence: number;
+  fandomConfidence: number;
+  planDelta: number;
   scoreYou: number;
   scoreRival: number;
   gap: number;

@@ -1,6 +1,6 @@
 "use client";
 
-import { Info, SlidersHorizontal } from "lucide-react";
+import { Info, SlidersHorizontal, Wallet } from "lucide-react";
 import type {
   Currency,
   Projection,
@@ -10,9 +10,8 @@ import type {
 } from "@/lib/types";
 import { MAX_BUDGET, PRE_VOTE_CATEGORIES } from "@/lib/data";
 import { budgetToVotes, toUsd } from "@/lib/engine";
-import { formatMoney, formatNumber } from "@/lib/format";
-import { Card, Eyebrow, Segmented } from "./ui";
-import { RangeSlider } from "./RangeSlider";
+import { formatMoney, formatNumber, formatSigned } from "@/lib/format";
+import { Card, Eyebrow } from "./ui";
 import { RawScoreField } from "./RawScoreField";
 import { StatusBanner } from "./StatusBanner";
 import { ShowSelector } from "./ShowSelector";
@@ -26,12 +25,9 @@ const STRENGTH_FIELDS: { key: StrengthKey; label: string; hint: string }[] = [
   { key: "preVote", label: "Pre-Voting", hint: "Show app pre-vote ranking" },
 ];
 
-const SYMBOLS: Record<Currency, string> = { USD: "$", EUR: "€" };
-
 export function SimulatorTab({
   projection,
   recommendations,
-  freeVotes,
   currency,
   budget,
   paidRate,
@@ -42,15 +38,13 @@ export function SimulatorTab({
   strengths,
   competitor,
   onShowChange,
-  onBudgetChange,
-  onCurrencyChange,
   onStrengthChange,
   onGroupChange,
   onRivalChange,
+  onGoToWallet,
 }: {
   projection: Projection;
   recommendations: ShowRecommendation[];
-  freeVotes: number;
   currency: Currency;
   budget: number;
   paidRate: number;
@@ -61,8 +55,6 @@ export function SimulatorTab({
   strengths: Record<StrengthKey, number>;
   competitor: Record<StrengthKey, number>;
   onShowChange: (id: ShowId) => void;
-  onBudgetChange: (value: number) => void;
-  onCurrencyChange: (currency: Currency) => void;
   onStrengthChange: (
     side: "you" | "rival",
     key: StrengthKey,
@@ -70,17 +62,20 @@ export function SimulatorTab({
   ) => void;
   onGroupChange: (key: string, name: string) => void;
   onRivalChange: (key: string, name: string) => void;
+  onGoToWallet: () => void;
 }) {
   const show = projection.show;
-  const votes = projection.votes;
-  const paidVotes = Math.max(0, votes - freeVotes);
-  const spendUsd = paidRate > 0 ? paidVotes / paidRate : 0;
+  const plan = projection.votePlan;
+  const budgetUsd = toUsd(budget, currency);
+  const paidSpendUsd = paidRate > 0 ? plan.paid / paidRate : 0;
   const maxVotes =
-    freeVotes + budgetToVotes(toUsd(MAX_BUDGET, currency), paidRate);
+    plan.free + budgetToVotes(toUsd(MAX_BUDGET, currency), paidRate);
+  const hasPreVote = PRE_VOTE_CATEGORIES.some(
+    (key) => show.weights[key] !== undefined,
+  );
+  const hasLiveVote = (show.weights.liveVote ?? 0) > 0;
   const strengthFields = STRENGTH_FIELDS.filter(
-    (field) =>
-      field.key !== "preVote" ||
-      PRE_VOTE_CATEGORIES.some((key) => show.weights[key] !== undefined),
+    (field) => field.key !== "preVote" || hasPreVote,
   );
 
   return (
@@ -112,7 +107,7 @@ export function SimulatorTab({
               <div>
                 <Eyebrow>Your plan</Eyebrow>
                 <p className="mt-1.5 text-[30px] font-semibold leading-none tracking-tight tabular-nums">
-                  {formatNumber(votes)}
+                  {formatNumber(plan.total)}
                   <span className="ml-1.5 text-[12px] font-medium tracking-normal text-muted">
                     votes
                   </span>
@@ -120,91 +115,103 @@ export function SimulatorTab({
               </div>
               <div className="rounded-full border border-line bg-cream px-3 py-1.5 text-right">
                 <p className="text-[9px] uppercase tracking-[0.13em] text-muted">
-                  Est. spend
+                  Plan impact
                 </p>
                 <p className="text-[12px] font-semibold tabular-nums">
-                  {formatMoney(spendUsd, currency)}
+                  {formatSigned(projection.planDelta)} pts
                 </p>
               </div>
             </div>
 
-            <p className="mt-2 text-[10.5px] leading-relaxed text-muted">
-              Your budget converts automatically at ~
-              {formatNumber(paidRate)} votes / $1 for {show.short}. Wallet
-              credits add free votes on top.
-            </p>
-
-            <div className="mt-4 flex items-center gap-2">
-              <span className="text-[24px] font-semibold text-muted">
-                {SYMBOLS[currency]}
-              </span>
-              <input
-                type="number"
-                inputMode="decimal"
-                min={0}
-                max={MAX_BUDGET}
-                step={5}
-                value={budget === 0 ? "" : budget}
-                onChange={(event) => {
-                  const next = Number(event.target.value);
-                  onBudgetChange(Number.isFinite(next) ? Math.max(0, next) : 0);
-                }}
-                aria-label={`Monthly budget in ${currency}`}
-                className="min-w-0 flex-1 bg-transparent text-[32px] font-semibold leading-none tracking-tight tabular-nums outline-none placeholder:text-muted/50"
-                placeholder="0"
-              />
-              <Segmented
-                ariaLabel="Budget currency"
-                value={currency}
-                onChange={(value) => onCurrencyChange(value as Currency)}
-                options={[
-                  { value: "USD", label: "USD" },
-                  { value: "EUR", label: "EUR" },
-                ]}
-              />
-            </div>
-
-            <div className="mt-3">
-              <RangeSlider
-                value={budget}
-                min={0}
-                max={MAX_BUDGET}
-                step={5}
-                onChange={onBudgetChange}
-                ariaLabel="Adjust monthly budget"
-                tone="rose"
-              />
-              <div className="mt-1 flex justify-between text-[10px] tabular-nums text-muted">
-                <span>{SYMBOLS[currency]}0</span>
-                <span>
-                  {SYMBOLS[currency]}
-                  {formatNumber(MAX_BUDGET)}
-                </span>
-              </div>
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-2">
+            <div className="mt-3 grid grid-cols-2 gap-2">
               <div className="rounded-xl border border-line bg-cream/60 px-3 py-2.5">
-                <p className="text-[9.5px] uppercase tracking-[0.13em] text-muted">
-                  Free votes
+                <p className="text-[9px] uppercase tracking-[0.13em] text-muted">
+                  Monthly budget
                 </p>
                 <p className="mt-0.5 text-[13px] font-semibold tabular-nums">
-                  {formatNumber(Math.min(votes, freeVotes))}
+                  {formatMoney(budgetUsd, currency)}
                 </p>
               </div>
               <div className="rounded-xl border border-line bg-cream/60 px-3 py-2.5">
-                <p className="text-[9.5px] uppercase tracking-[0.13em] text-muted">
-                  Paid portion
+                <p className="text-[9px] uppercase tracking-[0.13em] text-muted">
+                  Paid spend
                 </p>
                 <p className="mt-0.5 text-[13px] font-semibold tabular-nums">
-                  {formatNumber(paidVotes)}
+                  {formatMoney(paidSpendUsd, currency)}
                 </p>
+              </div>
+            </div>
+
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <p className="text-[10px] text-muted">
+                ~{formatNumber(paidRate)} votes / $1 · editable in Wallet
+              </p>
+              <button
+                type="button"
+                onClick={onGoToWallet}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1.5 text-[10px] font-semibold text-muted transition hover:border-ink/20 hover:text-ink"
+              >
+                <Wallet size={12} strokeWidth={1.75} aria-hidden="true" />
+                Change budget
+              </button>
+            </div>
+
+            <div className="mt-4 overflow-hidden rounded-xl border border-line">
+              <div className="grid grid-cols-[1fr_44px_44px_52px] gap-1 border-b border-line bg-cream/70 px-3 py-2 text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">
+                <span>Votes</span>
+                <span className="text-right">Free</span>
+                <span className="text-right">Paid</span>
+                <span className="text-right">Total</span>
+              </div>
+
+              {hasPreVote && (
+                <div className="grid grid-cols-[1fr_44px_44px_52px] items-center gap-1 px-3 py-2 text-[10.5px] tabular-nums">
+                  <span className="text-muted">Pre-vote</span>
+                  <span className="text-right">
+                    {formatNumber(plan.preVote.free)}
+                  </span>
+                  <span className="text-right">
+                    {formatNumber(plan.preVote.paid)}
+                  </span>
+                  <span className="text-right font-semibold">
+                    {formatNumber(plan.preVote.total)}
+                  </span>
+                </div>
+              )}
+
+              {hasLiveVote && (
+                <div className="grid grid-cols-[1fr_44px_44px_52px] items-center gap-1 px-3 py-2 text-[10.5px] tabular-nums">
+                  <span className="text-muted">Live</span>
+                  <span className="text-right">
+                    {formatNumber(plan.liveVote.free)}
+                  </span>
+                  <span className="text-right">
+                    {formatNumber(plan.liveVote.paid)}
+                  </span>
+                  <span className="text-right font-semibold">
+                    {formatNumber(plan.liveVote.total)}
+                  </span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-[1fr_44px_44px_52px] items-center gap-1 border-t border-line bg-cream/50 px-3 py-2 text-[10.5px] font-semibold tabular-nums">
+                <span>Total</span>
+                <span className="text-right">{formatNumber(plan.free)}</span>
+                <span className="text-right">{formatNumber(plan.paid)}</span>
+                <span className="text-right">{formatNumber(plan.total)}</span>
               </div>
             </div>
 
             <p className="mt-3 text-[10px] leading-relaxed text-muted">
-              Your votes are split across the show&apos;s vote categories by
-              weight. Other fans&apos; votes are not predicted.
+              Your plan adds{" "}
+              <span className="font-semibold text-ink">
+                {formatSigned(projection.planDelta)}
+              </span>{" "}
+              confidence points vs fandom only. Free credits are split between
+              pre-vote and live by the show&apos;s vote weights, then converted
+              at each app&apos;s rate. Extra votes have diminishing returns once
+              a category is already dominated — that is why the impact grows
+              more slowly at higher budgets.
             </p>
           </Card>
         </div>
@@ -316,7 +323,7 @@ export function SimulatorTab({
             <div className="flex items-center justify-between gap-3">
               <Eyebrow>Projected score share</Eyebrow>
               <span className="text-[10px] tabular-nums text-muted">
-                {formatNumber(votes)} planned votes
+                {formatNumber(plan.total)} planned votes
               </span>
             </div>
 
@@ -358,11 +365,17 @@ export function SimulatorTab({
               <div>
                 <p>
                   Digital, Physical and SNS use the CIRCLE-based indices from
-                  the prediction accounts. Pre-vote starts from the show ranking
-                  on the same 0–10,000 scale and adds your planned pre-vote
-                  votes. Live vote uses the same fandom base plus your planned
-                  live votes. Broadcast, on-air and committee use the average
-                  fandom index.
+                  the prediction accounts. Pre-vote adds{" "}
+                  {formatNumber(plan.preVote.free)} free +{" "}
+                  {formatNumber(plan.preVote.paid)} paid votes to your side.
+                  {hasLiveVote && (
+                    <>
+                      {" "}
+                      Live adds {formatNumber(plan.liveVote.free)} free +{" "}
+                      {formatNumber(plan.liveVote.paid)} paid.
+                    </>
+                  )}{" "}
+                  Broadcast, on-air and committee use the average fandom index.
                 </p>
                 <p className="mt-1.5 font-semibold text-ink/70">
                   The rows add up to {projection.confidence.toFixed(1)} for you

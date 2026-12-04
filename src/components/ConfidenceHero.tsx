@@ -13,11 +13,14 @@ export function ConfidenceHero({
   groupName: string;
   rivalName: string;
 }) {
+  const planMarker = Math.min(100, Math.max(0, projection.confidence));
+  const fandomMarker = Math.min(100, Math.max(0, projection.fandomConfidence));
+
   return (
     <Card className="p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <Eyebrow>Confidence</Eyebrow>
+          <Eyebrow>Confidence with your plan</Eyebrow>
           <p className="mt-2 flex items-end gap-1.5">
             <span className="text-[54px] font-semibold leading-none tracking-[-0.04em] tabular-nums">
               {projection.confidence.toFixed(1)}
@@ -39,13 +42,16 @@ export function ConfidenceHero({
         <div className="relative h-2 rounded-full bg-cream">
           <div
             className="h-full rounded-full bg-rose transition-[width] duration-300 ease-out"
-            style={{
-              width: `${Math.min(100, Math.max(0, projection.scoreYou))}%`,
-            }}
+            style={{ width: `${planMarker}%` }}
           />
           <div
-            className="absolute -top-1 left-1/2 h-4 w-[2px] -translate-x-1/2 rounded-full bg-ink/45"
+            className="absolute -top-1 left-1/2 h-4 w-[2px] -translate-x-1/2 rounded-full bg-ink/25"
             aria-hidden="true"
+          />
+          <div
+            className="absolute -top-1 h-4 w-[2px] rounded-full bg-ink transition-[left] duration-300 ease-out"
+            style={{ left: `${fandomMarker}%` }}
+            title={`Fandom only: ${projection.fandomConfidence.toFixed(1)}`}
           />
         </div>
         <div className="mt-2 flex justify-between text-[10px] font-medium uppercase tracking-[0.14em] text-muted">
@@ -53,42 +59,53 @@ export function ConfidenceHero({
           <span>50 = tied</span>
           <span>100</span>
         </div>
+        <div className="mt-2 flex items-center justify-between gap-2 text-[9.5px] text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-[2px] rounded-full bg-ink" />
+            Fandom only {projection.fandomConfidence.toFixed(1)}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-rose" />
+            With plan {projection.confidence.toFixed(1)}
+          </span>
+        </div>
       </div>
 
       <div className="mt-5 grid grid-cols-3 divide-x divide-line border-t border-line pt-4 text-center">
         <div>
           <p className="text-[9.5px] uppercase tracking-[0.14em] text-muted">
-            Your share
+            Fandom only
           </p>
           <p className="mt-1 text-[15px] font-semibold tabular-nums">
-            {projection.scoreYou.toFixed(1)}
+            {projection.fandomConfidence.toFixed(1)}
           </p>
         </div>
         <div>
           <p className="text-[9.5px] uppercase tracking-[0.14em] text-muted">
-            vs rival
+            Plan impact
           </p>
           <p
             className={`mt-1 text-[15px] font-semibold tabular-nums ${
-              projection.gap >= 0 ? "text-sage" : "text-danger"
+              projection.planDelta >= 0 ? "text-sage" : "text-danger"
             }`}
           >
-            {formatSigned(projection.gap)}
+            {formatSigned(projection.planDelta)}
           </p>
         </div>
         <div>
           <p className="text-[9.5px] uppercase tracking-[0.14em] text-muted">
-            Rival share
+            With plan
           </p>
           <p className="mt-1 text-[15px] font-semibold tabular-nums">
-            {projection.scoreRival.toFixed(1)}
+            {projection.confidence.toFixed(1)}
           </p>
         </div>
       </div>
 
       <p className="mt-4 text-[10px] leading-relaxed text-muted">
-        Projected weighted score share from the fandom indices and your planned
-        votes. 50 is a tie. This is a confidence score, not a win probability.
+        The dark marker is fandom only, before your planned votes. The filled
+        bar and the big number include them. 50 is a tie. This is a confidence
+        score, not a win probability.
       </p>
     </Card>
   );

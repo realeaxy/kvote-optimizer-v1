@@ -4,22 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Vote } from "lucide-react";
 import {
   EUR_PER_USD,
-  MAX_ALLOCATION,
   MAX_BUDGET,
   MAX_PAID_RATE,
   MIN_PAID_RATE,
   PLATFORMS,
   PRESET_GROUPS_BY_ID,
-  SHOWS_BY_ID,
 } from "@/lib/data";
-import {
-  availableVotes,
-  buildRecommendations,
-  freeVotesForShow,
-  paidRateFor,
-  project,
-  toUsd,
-} from "@/lib/engine";
+import { buildRecommendations, paidRateFor, toUsd } from "@/lib/engine";
 import type { Currency, PlatformId, StrengthKey, TabId } from "@/lib/types";
 import { usePersistentState } from "@/hooks/usePersistentState";
 import { SimulatorTab } from "@/components/SimulatorTab";
@@ -33,29 +24,17 @@ export default function Home() {
   const [tab, setTab] = useState<TabId>("simulator");
 
   const budgetUsd = toUsd(state.budget, state.currency);
-  const show = SHOWS_BY_ID[state.showId];
-  const paidRate = paidRateFor(state, show);
-  const freeVotes = freeVotesForShow(state.free, show);
-  const available = availableVotes(state.free, budgetUsd, show, paidRate);
-  const votes = Math.min(available, MAX_ALLOCATION);
-
-  const projection = useMemo(
-    () =>
-      project(
-        show,
-        state.strengths,
-        state.competitor,
-        votes,
-        freeVotes,
-        paidRate,
-      ),
-    [show, state.strengths, state.competitor, votes, freeVotes, paidRate],
-  );
-
   const recommendations = useMemo(
     () => buildRecommendations(state, budgetUsd),
     [state, budgetUsd],
   );
+  const selected =
+    recommendations.find((item) => item.show.id === state.showId) ??
+    recommendations[0];
+  const show = selected.show;
+  const projection = selected.projection;
+  const paidRate = paidRateFor(state, show);
+  const freeVotes = projection.votePlan.free;
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -210,7 +189,6 @@ export default function Home() {
           <SimulatorTab
             projection={projection}
             recommendations={recommendations}
-            freeVotes={freeVotes}
             currency={state.currency}
             budget={state.budget}
             paidRate={paidRate}
@@ -223,11 +201,10 @@ export default function Home() {
             onShowChange={(id) =>
               setState((previous) => ({ ...previous, showId: id }))
             }
-            onBudgetChange={updateBudget}
-            onCurrencyChange={updateCurrency}
             onStrengthChange={updateStrength}
             onGroupChange={updateGroup}
             onRivalChange={updateRival}
+            onGoToWallet={() => setTab("wallet")}
           />
         )}
 

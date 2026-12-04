@@ -17,6 +17,7 @@ import type {
   ShowRecommendation,
   Status,
   StrengthKey,
+  VotePlan,
 } from "./types";
 
 export const MAX_SIM_VOTES = MAX_ALLOCATION;
@@ -39,48 +40,147 @@ export function paidRateFor(state: AppState, show: Show): number {
   return state.paidRates?.[show.id] ?? show.paidVotesPerUsd;
 }
 
-export function platformPreVotes(
-  platform: PlatformId,
-  credits: number,
-): number {
-  const cost = PLATFORMS[platform].preVoteCost;
-  return cost ? Math.max(0, Math.floor(credits / cost)) : 0;
+function voteWeights(show: Show): {
+  preWeight: number;
+  liveWeight: number;
+  totalWeight: number;
+} {
+  const preWeight = PRE_VOTE_CATEGORIES.reduce(
+    (sum, key) => sum + (show.weights[key] ?? 0),
+    0,
+  );
+  const liveWeight = show.weights.liveVote ?? 0;
+  return { preWeight, liveWeight, totalWeight: preWeight + liveWeight };
 }
 
-export function platformLiveVotes(
-  platform: PlatformId,
+/**
+ * Wallet credits are converted per vote type, not as one blended pool. When a
+ * platform supports both pre-vote and live vote, its credits are split by the
+ * show's vote weights and converted at each app's own rate.
+ */
+export function platformFreeVotesForShow(
+  platformId: PlatformId,
+  show: Show,
   credits: number,
-): number {
-  const cost = PLATFORMS[platform].liveVoteCost;
-  return cost ? Math.max(0, Math.floor(credits / cost)) : 0;
+): { preVote: number; liveVote: number } {
+  const platform = PLATFORMS[platformId];
+  const { preWeight, liveWeight, totalWeight } = voteWeights(show);
+
+  if (!platform.saveable) {
+    if (preWeight > 0 && liveWeight > 0) {
+      return {
+        preVote: platform.directPreVotes ?? 0,
+        liveVote: platform.directLiveVotes ?? 0,
+      };
+    }
+    if (preWeight > 0) {
+      return {
+        preVote: platform.directDailyVotes ?? platform.directPreVotes ?? 0,
+        liveVote: 0,
+      };
+    }
+    if (liveWeight > 0) {
+      return {
+        preVote: 0,
+        liveVote: platform.directDailyVotes ?? platform.directLiveVotes ?? 0,
+      };
+    }
+    return { preVote: 0, liveVote: 0 };
+  }
+
+  const canPre = preWeight > 0 && platform.preVoteCost !== null;
+  const canLive = liveWeight > 0 && platform.liveVoteCost !== null;
+
+  if (canPre && canLive && totalWeight > 0) {
+    return {
+      preVote: Math.floor(
+        (credits * (preWeight / totalWeight)) /
+          (platform.preVoteCost as number),
+      ),
+      liveVote: Math.floor(
+        (credits * (liveWeight / totalWeight)) /
+          (platform.liveVoteCost as number),
+      ),
+    };
+  }
+  if (canPre) {
+    return {
+      preVote: Math.floor(credits / (platform.preVoteCost as number)),
+      liveVote: 0,
+    };
+  }
+  if (canLive) {
+    return {
+      preVote: 0,
+      liveVote: Math.floor(credits / (platform.liveVoteCost as number)),
+    };
+  }
+  if (platform.preVoteCost) {
+    return {
+      preVote: Math.floor(credits / platform.preVoteCost),
+      liveVote: 0,
+    };
+  }
+  if (platform.liveVoteCost) {
+    return {
+      preVote: 0,
+      liveVote: Math.floor(credits / platform.liveVoteCost),
+    };
+  }
+  return { preVote: 0, liveVote: 0 };
+}
+
+export function freeVotePlanForShow(
+  free: Record<PlatformId, number>,
+  show: Show,
+): { preVote: number; liveVote: number; total: number } {
+  let preVote = 0;
+  let liveVote = 0;
+
+  for (const id of show.wallets) {
+    const split = platformFreeVotesForShow(id, show, free[id] ?? 0);
+    preVote += split.preVote;
+    liveVote += split.liveVote;
+  }
+
+  return { preVote, liveVote, total: preVote + liveVote };
 }
 
 export function freeVotesForShow(
   free: Record<PlatformId, number>,
   show: Show,
 ): number {
-  const hasPreVote = PRE_VOTE_CATEGORIES.some(
-    (key) => show.weights[key] !== undefined,
-  );
+  return freeVotePlanForShow(free, show).total;
+}
 
-  return show.wallets.reduce((total, id) => {
-    const platform = PLATFORMS[id];
-    if (!platform.saveable) {
-      return total + (platform.directDailyVotes ?? 0);
-    }
+export function buildVotePlan(
+  free: Record<PlatformId, number>,
+  usd: number,
+  show: Show,
+  votesPerUsd: number,
+): VotePlan {
+  const freePlan = freeVotePlanForShow(free, show);
+  const paidTotal = budgetToVotes(usd, votesPerUsd);
+  const { preWeight, totalWeight } = voteWeights(show);
+  const paidPre =
+    totalWeight > 0 ? Math.floor((paidTotal * preWeight) / totalWeight) : 0;
+  const paidLive = totalWeight > 0 ? paidTotal - paidPre : 0;
 
-    const credits = free[id] ?? 0;
-    if (hasPreVote && platform.preVoteCost) {
-      return total + Math.floor(credits / platform.preVoteCost);
-    }
-    if (platform.liveVoteCost) {
-      return total + Math.floor(credits / platform.liveVoteCost);
-    }
-    if (platform.preVoteCost) {
-      return total + Math.floor(credits / platform.preVoteCost);
-    }
-    return total;
-  }, 0);
+  return {
+    total: freePlan.total + paidTotal,
+    free: freePlan.total,
+    paid: paidTotal,
+    preVote: {
+      free: freePlan.preVote,
+      paid: paidPre,
+      total: freePlan.preVote + paidPre,
+    },
+    liveVote: {
+      free: freePlan.liveVote,
+      paid: paidLive,
+      total: freePlan.liveVote + paidLive,
+    },
+  };
 }
 
 export function availableVotes(
@@ -89,7 +189,7 @@ export function availableVotes(
   show: Show,
   votesPerUsd: number,
 ): number {
-  return freeVotesForShow(free, show) + budgetToVotes(usd, votesPerUsd);
+  return buildVotePlan(free, usd, show, votesPerUsd).total;
 }
 
 function headToHead(you: number, rival: number): number {
@@ -97,71 +197,38 @@ function headToHead(you: number, rival: number): number {
   return total > 0 ? (you / total) * 100 : 50;
 }
 
-function voteSplit(
-  show: Show,
-  votes: number,
-): { preVoteVotes: number; liveVoteVotes: number } {
-  const preWeight = PRE_VOTE_CATEGORIES.reduce(
-    (sum, key) => sum + (show.weights[key] ?? 0),
-    0,
-  );
-  const liveWeight = show.weights.liveVote ?? 0;
-  const total = preWeight + liveWeight;
-  if (total <= 0) return { preVoteVotes: 0, liveVoteVotes: 0 };
-  return {
-    preVoteVotes: (votes * preWeight) / total,
-    liveVoteVotes: (votes * liveWeight) / total,
-  };
-}
-
-function categoryShare(
-  key: CategoryKey,
-  strengths: Record<StrengthKey, number>,
-  competitor: Record<StrengthKey, number>,
-  preVoteVotes: number,
-  liveVoteVotes: number,
-): number {
-  if (key === "digital" || key === "physical" || key === "sns") {
-    return headToHead(strengths[key] * 100, competitor[key] * 100);
-  }
-
-  if (PRE_VOTE_CATEGORIES.includes(key)) {
-    const you = strengths.preVote * 100 + preVoteVotes;
-    const rival = competitor.preVote * 100;
-    return headToHead(you, rival);
-  }
-
-  if (key === "liveVote") {
-    const you = strengths.preVote * 100 + liveVoteVotes;
-    const rival = competitor.preVote * 100;
-    return headToHead(you, rival);
-  }
-
-  // Broadcast, on-air and committee scores follow the average fandom index.
-  const avgYou = (strengths.digital + strengths.physical + strengths.sns) / 3;
-  const avgRival =
-    (competitor.digital + competitor.physical + competitor.sns) / 3;
-  return headToHead(avgYou * 100, avgRival * 100);
-}
-
 function rawScores(
   show: Show,
   strengths: Record<StrengthKey, number>,
   competitor: Record<StrengthKey, number>,
-  votes: number,
+  preVoteVotes: number,
+  liveVoteVotes: number,
 ): { scoreYou: number; rows: Projection["rows"] } {
-  const { preVoteVotes, liveVoteVotes } = voteSplit(show, votes);
-
   let scoreYou = 0;
   const rows = (Object.entries(show.weights) as [CategoryKey, number][]).map(
     ([key, weight]) => {
-      const you = categoryShare(
-        key,
-        strengths,
-        competitor,
-        preVoteVotes,
-        liveVoteVotes,
-      );
+      let you: number;
+
+      if (key === "digital" || key === "physical" || key === "sns") {
+        you = headToHead(strengths[key] * 100, competitor[key] * 100);
+      } else if (PRE_VOTE_CATEGORIES.includes(key)) {
+        you = headToHead(
+          strengths.preVote * 100 + preVoteVotes,
+          competitor.preVote * 100,
+        );
+      } else if (key === "liveVote") {
+        you = headToHead(
+          strengths.preVote * 100 + liveVoteVotes,
+          competitor.preVote * 100,
+        );
+      } else {
+        const avgYou =
+          (strengths.digital + strengths.physical + strengths.sns) / 3;
+        const avgRival =
+          (competitor.digital + competitor.physical + competitor.sns) / 3;
+        you = headToHead(avgYou * 100, avgRival * 100);
+      }
+
       const rival = 100 - you;
       const youPoints = (you * weight) / 100;
       scoreYou += youPoints;
@@ -181,31 +248,54 @@ function rawScores(
   return { scoreYou, rows };
 }
 
+function rawScoreWithExtraVotes(
+  show: Show,
+  strengths: Record<StrengthKey, number>,
+  competitor: Record<StrengthKey, number>,
+  plan: VotePlan,
+  extraVotes: number,
+): number {
+  const { preWeight, totalWeight } = voteWeights(show);
+  const extraPre =
+    totalWeight > 0 ? (extraVotes * preWeight) / totalWeight : 0;
+  const extraLive = totalWeight > 0 ? extraVotes - extraPre : 0;
+  return rawScores(
+    show,
+    strengths,
+    competitor,
+    plan.preVote.total + extraPre,
+    plan.liveVote.total + extraLive,
+  ).scoreYou;
+}
+
 function requiredVotesForTie(
   show: Show,
   strengths: Record<StrengthKey, number>,
   competitor: Record<StrengthKey, number>,
-  votes: number,
+  plan: VotePlan,
 ): number | null {
-  if (rawScores(show, strengths, competitor, votes).scoreYou >= 50) {
-    return votes;
+  if (rawScoreWithExtraVotes(show, strengths, competitor, plan, 0) >= 50) {
+    return plan.total;
   }
 
-  if (rawScores(show, strengths, competitor, MAX_SIM_VOTES).scoreYou < 50) {
+  if (
+    rawScoreWithExtraVotes(show, strengths, competitor, plan, MAX_SIM_VOTES) <
+    50
+  ) {
     return null;
   }
 
-  let low = votes;
+  let low = 0;
   let high = MAX_SIM_VOTES;
   for (let index = 0; index < 64; index += 1) {
     const mid = (low + high) / 2;
-    if (rawScores(show, strengths, competitor, mid).scoreYou >= 50) {
+    if (rawScoreWithExtraVotes(show, strengths, competitor, plan, mid) >= 50) {
       high = mid;
     } else {
       low = mid;
     }
   }
-  return Math.ceil(high);
+  return plan.total + Math.ceil(high);
 }
 
 export function statusFromConfidence(confidence: number): Status {
@@ -218,39 +308,46 @@ export function project(
   show: Show,
   strengths: Record<StrengthKey, number>,
   competitor: Record<StrengthKey, number>,
-  votes: number,
-  freeVotes = 0,
+  plan: VotePlan,
   votesPerUsd = show.paidVotesPerUsd,
 ): Projection {
   const { scoreYou: rawYou, rows } = rawScores(
     show,
     strengths,
     competitor,
-    votes,
+    plan.preVote.total,
+    plan.liveVote.total,
+  );
+  const { scoreYou: rawFandom } = rawScores(
+    show,
+    strengths,
+    competitor,
+    0,
+    0,
   );
   const confidence = Math.round(rawYou * 10) / 10;
+  const fandomConfidence = Math.round(rawFandom * 10) / 10;
+  const planDelta = Math.round((confidence - fandomConfidence) * 10) / 10;
   const scoreRival = Math.round((100 - rawYou) * 10) / 10;
-  const gap = Math.round((rawYou - (100 - rawYou)) * 100) / 100;
+  const gap = Math.round((confidence - (100 - confidence)) * 100) / 100;
   const requiredVotes = requiredVotesForTie(
     show,
     strengths,
     competitor,
-    votes,
+    plan,
   );
   const extraVotes =
-    requiredVotes === null ? 0 : Math.max(0, requiredVotes - votes);
-  // Extra votes are paid only after the show's unused free votes are used.
-  const unusedFreeVotes = Math.max(0, freeVotes - votes);
-  const paidExtraVotes = Math.max(0, extraVotes - unusedFreeVotes);
+    requiredVotes === null ? 0 : Math.max(0, requiredVotes - plan.total);
   const extraCostUsd =
-    paidExtraVotes > 0 && votesPerUsd > 0
-      ? paidExtraVotes / votesPerUsd
-      : 0;
+    extraVotes > 0 && votesPerUsd > 0 ? extraVotes / votesPerUsd : 0;
 
   return {
     show,
-    votes,
+    votes: plan.total,
+    votePlan: plan,
     confidence,
+    fandomConfidence,
+    planDelta,
     scoreYou: Math.round(rawYou * 100) / 100,
     scoreRival,
     gap,
@@ -267,22 +364,13 @@ export function buildRecommendations(
   usd: number,
 ): ShowRecommendation[] {
   return SHOWS.map((show) => {
-    const free = freeVotesForShow(state.free, show);
     const rate = paidRateFor(state, show);
-    const available = free + budgetToVotes(usd, rate);
-    const votes = Math.min(available, MAX_ALLOCATION);
+    const plan = buildVotePlan(state.free, usd, show, rate);
     return {
       show,
-      projection: project(
-        show,
-        state.strengths,
-        state.competitor,
-        votes,
-        free,
-        rate,
-      ),
-      availableVotes: available,
-      votes,
+      projection: project(show, state.strengths, state.competitor, plan, rate),
+      availableVotes: plan.total,
+      votes: plan.total,
     };
   });
 }

@@ -32,10 +32,6 @@ export function StatusBanner({
     projection.extraCostUsd > 0
       ? ` (~${formatMoney(projection.extraCostUsd, currency)} paid)`
       : "";
-  const freeNote =
-    extraVotes > 0 && projection.extraCostUsd === 0
-      ? " Your saved free votes cover it."
-      : "";
   const pointsFromTie = Math.abs(50 - projection.confidence).toFixed(1);
 
   let title = "You are ahead";
@@ -49,20 +45,20 @@ export function StatusBanner({
       title = "Out of reach even at max budget";
       message = `Reaching a tie needs ~${formatNumber(extraVotes)} more votes${cost}. Even the maximum budget falls short, so votes alone may not flip this matchup.`;
     } else {
-      title = "Rival is ahead on fandom strength";
-      message = `You are ${pointsFromTie} points below a tie. Add ~${formatNumber(extraVotes)} more votes${cost} to reach it.${freeNote}`;
+      title = "Rival is ahead";
+      message = `You are ${pointsFromTie} points below a tie. Add ~${formatNumber(extraVotes)} more votes${cost} to reach it. Raise the budget in Wallet.`;
     }
   } else if (projection.status === "close") {
     title = "No clear favorite";
     if (extraVotes > 0 && canReachWithMax) {
-      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, within 5 points of a tie (45–55). Add ~${formatNumber(extraVotes)} more votes${cost} to move above it.${freeNote}`;
+      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, within 5 points of a tie (45–55). Add ~${formatNumber(extraVotes)} more votes${cost} to move above it. Raise the budget in Wallet.`;
     } else if (extraVotes > 0) {
       message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, within 5 points of a tie (45–55). Reaching 50 would need ~${formatNumber(extraVotes)} more votes${cost}, beyond the maximum budget. The indices matter more than votes here.`;
     } else {
       message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, within 5 points of a tie (45–55). Small changes in indices or votes can move it either way.`;
     }
   } else {
-    title = "You are ahead on fandom strength";
+    title = "You are ahead";
     message = `Your projected share is ${projection.confidence.toFixed(1)} / 100, ${Math.abs(projection.gap).toFixed(1)} points above the rival. Extra votes have diminishing returns; protect the lead.`;
   }
 

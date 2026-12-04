@@ -2,7 +2,7 @@
 
 import { forwardRef } from "react";
 import type { ShowRecommendation } from "@/lib/types";
-import { formatCompact, formatNumber } from "@/lib/format";
+import { formatCompact, formatNumber, formatSigned } from "@/lib/format";
 import { Monogram } from "./Monogram";
 
 const DARK_BADGES = {
@@ -80,6 +80,10 @@ export const StrategyCard = forwardRef<
             {DARK_LABELS[status]}
           </span>
         </div>
+        <p className="mt-2 text-[8.5px] uppercase tracking-[0.16em] text-[#F8F5F2]/40">
+          Fandom {best.projection.fandomConfidence.toFixed(0)} · Plan{" "}
+          {formatSigned(best.projection.planDelta)}
+        </p>
       </div>
 
       <div className="my-7 h-px bg-[#F8F5F2]/10" />

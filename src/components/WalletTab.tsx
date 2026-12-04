@@ -5,8 +5,7 @@ import type { Currency, FreeCredits, PlatformId, Show } from "@/lib/types";
 import { MAX_BUDGET, MAX_PAID_RATE, MIN_PAID_RATE, PLATFORM_ORDER, PLATFORMS } from "@/lib/data";
 import {
   budgetToVotes,
-  platformLiveVotes,
-  platformPreVotes,
+  platformFreeVotesForShow,
 } from "@/lib/engine";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { Card, Eyebrow, Segmented } from "./ui";
@@ -230,6 +229,7 @@ export function WalletTab({
                 key={id}
                 id={id}
                 credits={free[id] ?? 0}
+                show={show}
                 isRelevant={show.wallets.includes(id)}
                 onChange={(value) => onFreeChange(id, value)}
               />
@@ -328,10 +328,11 @@ export function WalletTab({
             <div>
               <p className="text-[11px] font-semibold">How free votes count</p>
               <p className="mt-1 text-[10.5px] leading-relaxed text-muted">
-                Wallet credits are converted at each app&apos;s pre-vote rate
-                where the show has a pre-vote. Live-only apps use their live
-                rate. Mnet Plus adds 6 daily direct ad votes only when M
-                Countdown is selected.
+                Wallet credits are converted per vote type. When an app supports
+                both pre-vote and live, its credits are split by the show&apos;s
+                vote weights and converted at each app&apos;s rate. Live-only
+                apps use their live rate. Mnet Plus adds direct ad votes only
+                when M Countdown is selected.
               </p>
             </div>
           </div>
@@ -350,17 +351,18 @@ export function WalletTab({
 function WalletCard({
   id,
   credits,
+  show,
   isRelevant,
   onChange,
 }: {
   id: PlatformId;
   credits: number;
+  show: Show;
   isRelevant: boolean;
   onChange: (value: number) => void;
 }) {
   const platform = PLATFORMS[id];
-  const preVotes = platformPreVotes(id, credits);
-  const liveVotes = platformLiveVotes(id, credits);
+  const split = platformFreeVotesForShow(id, show, credits);
 
   return (
     <div
@@ -460,7 +462,9 @@ function WalletCard({
             Pre-votes
           </p>
           <p className="mt-0.5 text-[15px] font-semibold tabular-nums">
-            {platform.preVoteCost === null ? "—" : formatNumber(preVotes)}
+            {platform.preVoteCost === null
+              ? "—"
+              : formatNumber(split.preVote)}
           </p>
         </div>
         <div className="text-right">
@@ -468,7 +472,9 @@ function WalletCard({
             Live votes
           </p>
           <p className="mt-0.5 text-[15px] font-semibold tabular-nums">
-            {platform.liveVoteCost === null ? "—" : formatNumber(liveVotes)}
+            {platform.liveVoteCost === null
+              ? "—"
+              : formatNumber(split.liveVote)}
           </p>
         </div>
       </div>
