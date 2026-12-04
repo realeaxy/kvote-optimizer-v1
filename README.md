@@ -19,10 +19,11 @@ No backend, no login. Everything is stored in `localStorage`.
   December 2026 (IVE, EXO-KASE, RIIZE, PLAVE, TAEYEON, NCT DREAM, TXT, ATEEZ,
   ENHYPEN, RESCENE, ILLIT, TWS, P1Harmony), plus free-form custom names. The
   matchup compares your group against a named rival.
-- **Prediction-account indices** — Digital, Physical and SNS are the 0–10,000
-  indices published by @KshowAnalysis1. Pre-vote is the 0–10,000 score derived
-  from the show app's pre-vote ranking. Presets are sample profiles; paste the
-  current values.
+- **CIRCLE-based indices** — Digital comes from the CIRCLE Global K-pop Chart
+  (streaming), Physical from the CIRCLE Album Chart and SNS from the CIRCLE
+  Social Chart. @KshowAnalysis1 converts them into 0–10,000 indices. Pre-vote
+  is the 0–10,000 score derived from the show app's pre-vote ranking. Presets
+  are sample profiles; paste the current values.
 - **Confidence score, not a win probability** — a 0–100 projected weighted
   score share. 50 is level. It is explicitly labelled as a confidence score so
   the app never pretends to forecast the final result.
@@ -82,10 +83,11 @@ URL is derived from `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`; set
   average of those shares, so it always lands between 0 and 100 and 50 is level.
   A value of 62 means "projected to take 62% of the weighted score", not "62%
   chance to win".
-- **Data sources.** Digital, Physical and SNS come from @KshowAnalysis1's
-  0–10,000 indices. Pre-vote comes from the selected show app's pre-vote
-  ranking, converted to the same 0–10,000 scale. Edit the fields when the
-  accounts publish new numbers.
+- **Data sources.** Digital is the CIRCLE Global K-pop Chart (streaming),
+  Physical is the CIRCLE Album Chart and SNS is the CIRCLE Social Chart.
+  @KshowAnalysis1 compiles them into 0–10,000 indices. Pre-vote comes from the
+  selected show app's pre-vote ranking, converted to the same 0–10,000 scale.
+  Edit the fields when new numbers are published.
 - **Votes use the same scale as the fandom index.** Your planned pre-vote and
   live votes are added to your side's 0–10,000 support value. This is a
   planning convention, not a claim that one vote equals one index point.

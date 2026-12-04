@@ -20,9 +20,9 @@ import { ConfidenceHero } from "./ConfidenceHero";
 import { GroupSelector } from "./GroupSelector";
 
 const STRENGTH_FIELDS: { key: StrengthKey; label: string; hint: string }[] = [
-  { key: "digital", label: "Digital", hint: "KshowAnalysis index" },
-  { key: "physical", label: "Physical", hint: "KshowAnalysis index" },
-  { key: "sns", label: "SNS", hint: "KshowAnalysis index" },
+  { key: "digital", label: "Digital", hint: "CIRCLE Global K-pop" },
+  { key: "physical", label: "Physical", hint: "CIRCLE Album" },
+  { key: "sns", label: "SNS", hint: "CIRCLE Social" },
   { key: "preVote", label: "Pre-Voting", hint: "Show app pre-vote ranking" },
 ];
 
@@ -215,7 +215,7 @@ export function SimulatorTab({
               <div>
                 <Eyebrow>Strength matchup</Eyebrow>
                 <p className="mt-1 text-[12px] text-muted">
-                  Prediction-account indices
+                  CIRCLE chart indices
                 </p>
               </div>
               <span className="shrink-0 rounded-full border border-line bg-cream px-2.5 py-1 text-[8.5px] font-semibold uppercase tracking-[0.12em] text-muted">
@@ -250,10 +250,12 @@ export function SimulatorTab({
                 <span className="font-semibold text-ink">
                   Where the numbers come from.
                 </span>{" "}
-                Digital, Physical and SNS are the 0–10,000 indices published by
-                @KshowAnalysis1. Pre-vote is the 0–10,000 score derived from the
-                show app&apos;s pre-vote ranking. Presets are sample profiles —
-                paste the current values.
+                Digital is the CIRCLE Global K-pop Chart (streaming), Physical is
+                the CIRCLE Album Chart and SNS is the CIRCLE Social Chart.
+                @KshowAnalysis1 turns those charts into 0–10,000 indices — paste
+                the values from there. Pre-vote is the 0–10,000 score derived
+                from the show app&apos;s pre-vote ranking. Presets are sample
+                profiles.
               </p>
             </div>
 
@@ -355,11 +357,12 @@ export function SimulatorTab({
               />
               <div>
                 <p>
-                  Digital, Physical and SNS use the prediction-account indices.
-                  Pre-vote starts from the show ranking on the same 0–10,000
-                  scale and adds your planned pre-vote votes. Live vote uses the
-                  same fandom base plus your planned live votes. Broadcast,
-                  on-air and committee use the average fandom index.
+                  Digital, Physical and SNS use the CIRCLE-based indices from
+                  the prediction accounts. Pre-vote starts from the show ranking
+                  on the same 0–10,000 scale and adds your planned pre-vote
+                  votes. Live vote uses the same fandom base plus your planned
+                  live votes. Broadcast, on-air and committee use the average
+                  fandom index.
                 </p>
                 <p className="mt-1.5 font-semibold text-ink/70">
                   The rows add up to {projection.confidence.toFixed(1)} for you
