@@ -9,23 +9,23 @@ type StatusMeta = {
 };
 
 export const STATUS_META: Record<Status, StatusMeta> = {
-  blocked: {
-    label: "Blocked",
-    eyebrow: "Low chance",
+  behind: {
+    label: "Rival ahead",
+    eyebrow: "Fandom edge",
     dot: "bg-danger",
     badge: "border-danger/20 bg-danger-soft text-danger",
     banner: "border-danger/20 bg-danger-soft text-danger",
   },
-  push: {
-    label: "Push needed",
-    eyebrow: "Push needed",
+  level: {
+    label: "Level",
+    eyebrow: "Too close",
     dot: "bg-amber",
     badge: "border-amber/20 bg-amber-soft text-amber",
     banner: "border-amber/20 bg-amber-soft text-amber",
   },
-  invest: {
-    label: "Invest",
-    eyebrow: "High ROI",
+  ahead: {
+    label: "You ahead",
+    eyebrow: "Fandom edge",
     dot: "bg-sage",
     badge: "border-sage/20 bg-sage-soft text-sage",
     banner: "border-sage/20 bg-sage-soft text-sage",

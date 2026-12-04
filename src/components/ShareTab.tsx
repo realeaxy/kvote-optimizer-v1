@@ -73,11 +73,13 @@ function dataUrlToBlob(dataUrl: string): Blob {
 export function ShareTab({
   groupName,
   groupKey,
+  rivalName,
   selectedShowId,
   recommendations,
 }: {
   groupName: string;
   groupKey: string;
+  rivalName: string;
   selectedShowId: ShowId;
   recommendations: ShowRecommendation[];
 }) {
@@ -204,6 +206,7 @@ export function ShareTab({
             <StrategyCard
               ref={cardRef}
               groupName={displayName}
+              rivalName={rivalName.trim() || "Main rival"}
               best={best}
               selected={selected}
               skips={skips}
@@ -219,6 +222,9 @@ export function ShareTab({
                 <Eyebrow>Selected group</Eyebrow>
                 <p className="mt-0.5 truncate text-[14px] font-semibold tracking-tight">
                   {displayName}
+                </p>
+                <p className="mt-0.5 truncate text-[10px] text-muted">
+                  vs {rivalName.trim() || "Main rival"}
                 </p>
               </div>
               <span className="rounded-full border border-line bg-cream px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted">
@@ -319,10 +325,9 @@ export function ShareTab({
                 <span className="font-semibold text-ink">
                   How the pick is made.
                 </span>{" "}
-                Every show is scored with your known category scores, vote drop
-                and scoring weights. The card highlights the highest win
-                probability, your current pick for comparison, and any show
-                below the blocked threshold.
+                Every show is scored from your fandom indices, pre-vote ranking
+                and planned votes. The card highlights the strongest matchup,
+                your current pick for comparison, and any rival-favored show.
               </p>
             </div>
           </Card>

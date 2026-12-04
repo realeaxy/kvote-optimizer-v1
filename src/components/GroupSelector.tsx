@@ -8,14 +8,19 @@ import { Monogram } from "./Monogram";
 export function GroupSelector({
   value,
   onChange,
+  label = "Target group",
+  ariaLabel = "Select a target group",
 }: {
   value: { key: string; name: string };
   onChange: (key: string, name: string) => void;
+  label?: string;
+  ariaLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [customMode, setCustomMode] = useState(value.key === "custom");
   const wrapperRef = useRef<HTMLDivElement>(null);
   const displayName = value.name.trim() || "Custom group";
+  const customLabel = label === "Rival group" ? "Custom rival" : "Custom group";
 
   useEffect(() => {
     setCustomMode(value.key === "custom");
@@ -60,7 +65,7 @@ export function GroupSelector({
         <Monogram name={displayName} size="md" tone="ink" />
         <span className="min-w-0 flex-1">
           <span className="block text-[8.5px] font-semibold uppercase tracking-[0.18em] text-muted">
-            Target group
+            {label}
           </span>
           <span className="mt-0.5 flex items-baseline gap-1.5">
             <span className="truncate text-[13px] font-semibold tracking-tight">
@@ -84,7 +89,7 @@ export function GroupSelector({
       {open && (
         <div
           role="dialog"
-          aria-label="Select a target group"
+          aria-label={ariaLabel}
           className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_28px_70px_-30px_rgba(37,35,35,0.45)] md:left-auto md:right-0 md:w-[380px]"
         >
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
@@ -150,7 +155,7 @@ export function GroupSelector({
               <div className="rounded-xl bg-cream/80 p-2">
                 <div className="flex items-center justify-between px-1">
                   <span className="text-[8.5px] font-semibold uppercase tracking-[0.18em] text-muted">
-                    Custom group
+                    {customLabel}
                   </span>
                   <button
                     type="button"
@@ -192,7 +197,7 @@ export function GroupSelector({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[12px] font-semibold">
-                    Custom Group
+                    {customLabel}
                   </span>
                   <span className="block text-[9.5px] text-muted">
                     Use any other artist name

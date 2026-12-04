@@ -1,62 +1,82 @@
 "use client";
 
-import { Coins, Info, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Info, SlidersHorizontal } from "lucide-react";
 import type {
+  Currency,
   Projection,
   ShowId,
   ShowRecommendation,
   StrengthKey,
 } from "@/lib/types";
-import { PRE_VOTE_CATEGORIES } from "@/lib/data";
+import { MAX_BUDGET, PRE_VOTE_CATEGORIES } from "@/lib/data";
+import { budgetToVotes, toUsd } from "@/lib/engine";
 import { formatMoney, formatNumber } from "@/lib/format";
-import { Card, Eyebrow } from "./ui";
+import { Card, Eyebrow, Segmented } from "./ui";
 import { RangeSlider } from "./RangeSlider";
 import { RawScoreField } from "./RawScoreField";
 import { StatusBanner } from "./StatusBanner";
 import { ShowSelector } from "./ShowSelector";
-import { ProbabilityHero } from "./ProbabilityHero";
+import { ConfidenceHero } from "./ConfidenceHero";
+import { GroupSelector } from "./GroupSelector";
 
 const STRENGTH_FIELDS: { key: StrengthKey; label: string; hint: string }[] = [
-  { key: "digital", label: "Digital", hint: "Streams & chart index" },
-  { key: "physical", label: "Physical", hint: "Album sales" },
-  { key: "sns", label: "SNS", hint: "YouTube & social" },
-  { key: "preVote", label: "Pre-Voting", hint: "Known pre-vote score" },
+  { key: "digital", label: "Digital", hint: "KshowAnalysis index" },
+  { key: "physical", label: "Physical", hint: "KshowAnalysis index" },
+  { key: "sns", label: "SNS", hint: "KshowAnalysis index" },
+  { key: "preVote", label: "Pre-Voting", hint: "Show app pre-vote ranking" },
 ];
+
+const SYMBOLS: Record<Currency, string> = { USD: "$", EUR: "€" };
 
 export function SimulatorTab({
   projection,
   recommendations,
-  available,
   freeVotes,
   currency,
+  budget,
+  paidRate,
   groupName,
+  groupKey,
+  rivalName,
+  rivalKey,
   strengths,
   competitor,
   onShowChange,
-  onAllocationChange,
+  onBudgetChange,
+  onCurrencyChange,
   onStrengthChange,
+  onGroupChange,
+  onRivalChange,
 }: {
   projection: Projection;
   recommendations: ShowRecommendation[];
-  available: number;
   freeVotes: number;
-  currency: "USD" | "EUR";
+  currency: Currency;
+  budget: number;
+  paidRate: number;
   groupName: string;
+  groupKey: string;
+  rivalName: string;
+  rivalKey: string;
   strengths: Record<StrengthKey, number>;
   competitor: Record<StrengthKey, number>;
   onShowChange: (id: ShowId) => void;
-  onAllocationChange: (votes: number) => void;
+  onBudgetChange: (value: number) => void;
+  onCurrencyChange: (currency: Currency) => void;
   onStrengthChange: (
     side: "you" | "rival",
     key: StrengthKey,
     value: number,
   ) => void;
+  onGroupChange: (key: string, name: string) => void;
+  onRivalChange: (key: string, name: string) => void;
 }) {
   const show = projection.show;
   const votes = projection.votes;
   const paidVotes = Math.max(0, votes - freeVotes);
-  const spendUsd = paidVotes / show.paidVotesPerUsd;
-  const voteSliderMax = Math.max(available, 1);
+  const spendUsd = paidRate > 0 ? paidVotes / paidRate : 0;
+  const maxVotes =
+    freeVotes + budgetToVotes(toUsd(MAX_BUDGET, currency), paidRate);
   const strengthFields = STRENGTH_FIELDS.filter(
     (field) =>
       field.key !== "preVote" ||
@@ -68,8 +88,7 @@ export function SimulatorTab({
       <StatusBanner
         projection={projection}
         currency={currency}
-        available={available}
-        freeVotes={freeVotes}
+        maxVotes={maxVotes}
       />
 
       <ShowSelector
@@ -80,14 +99,18 @@ export function SimulatorTab({
 
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-12 md:items-start">
         <div className="lg:col-span-7">
-          <ProbabilityHero projection={projection} groupName={groupName} />
+          <ConfidenceHero
+            projection={projection}
+            groupName={groupName}
+            rivalName={rivalName}
+          />
         </div>
 
         <div className="lg:col-span-5">
           <Card className="p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <Eyebrow>Your vote drop</Eyebrow>
+                <Eyebrow>Your plan</Eyebrow>
                 <p className="mt-1.5 text-[30px] font-semibold leading-none tracking-tight tabular-nums">
                   {formatNumber(votes)}
                   <span className="ml-1.5 text-[12px] font-medium tracking-normal text-muted">
@@ -106,22 +129,57 @@ export function SimulatorTab({
             </div>
 
             <p className="mt-2 text-[10.5px] leading-relaxed text-muted">
-              Extra votes injected at the end of pre-vote or during live voting.
+              Your budget converts automatically at ~
+              {formatNumber(paidRate)} votes / $1 for {show.short}. Wallet
+              credits add free votes on top.
             </p>
 
-            <div className="mt-4">
-              <RangeSlider
-                value={votes}
+            <div className="mt-4 flex items-center gap-2">
+              <span className="text-[24px] font-semibold text-muted">
+                {SYMBOLS[currency]}
+              </span>
+              <input
+                type="number"
+                inputMode="decimal"
                 min={0}
-                max={voteSliderMax}
-                step={1}
-                onChange={onAllocationChange}
-                ariaLabel="Your vote drop for this show"
+                max={MAX_BUDGET}
+                step={5}
+                value={budget === 0 ? "" : budget}
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  onBudgetChange(Number.isFinite(next) ? Math.max(0, next) : 0);
+                }}
+                aria-label={`Monthly budget in ${currency}`}
+                className="min-w-0 flex-1 bg-transparent text-[32px] font-semibold leading-none tracking-tight tabular-nums outline-none placeholder:text-muted/50"
+                placeholder="0"
+              />
+              <Segmented
+                ariaLabel="Budget currency"
+                value={currency}
+                onChange={(value) => onCurrencyChange(value as Currency)}
+                options={[
+                  { value: "USD", label: "USD" },
+                  { value: "EUR", label: "EUR" },
+                ]}
+              />
+            </div>
+
+            <div className="mt-3">
+              <RangeSlider
+                value={budget}
+                min={0}
+                max={MAX_BUDGET}
+                step={5}
+                onChange={onBudgetChange}
+                ariaLabel="Adjust monthly budget"
                 tone="rose"
               />
               <div className="mt-1 flex justify-between text-[10px] tabular-nums text-muted">
-                <span>0</span>
-                <span>{formatNumber(available)} available</span>
+                <span>{SYMBOLS[currency]}0</span>
+                <span>
+                  {SYMBOLS[currency]}
+                  {formatNumber(MAX_BUDGET)}
+                </span>
               </div>
             </div>
 
@@ -144,26 +202,10 @@ export function SimulatorTab({
               </div>
             </div>
 
-            <div className="mt-3 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  onAllocationChange(Math.min(freeVotes, available))
-                }
-                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[10.5px] font-semibold text-muted transition hover:border-ink/20 hover:text-ink"
-              >
-                <Coins size={12} strokeWidth={1.75} aria-hidden="true" />
-                Use free votes
-              </button>
-              <button
-                type="button"
-                onClick={() => onAllocationChange(available)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[10.5px] font-semibold text-muted transition hover:border-ink/20 hover:text-ink"
-              >
-                <Sparkles size={12} strokeWidth={1.75} aria-hidden="true" />
-                Max out
-              </button>
-            </div>
+            <p className="mt-3 text-[10px] leading-relaxed text-muted">
+              Your votes are split across the show&apos;s vote categories by
+              weight. Other fans&apos; votes are not predicted.
+            </p>
           </Card>
         </div>
 
@@ -172,8 +214,8 @@ export function SimulatorTab({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <Eyebrow>Strength matchup</Eyebrow>
-                <p className="mt-1 truncate text-[12px] text-muted">
-                  Starting profile · {groupName}
+                <p className="mt-1 text-[12px] text-muted">
+                  Prediction-account indices
                 </p>
               </div>
               <span className="shrink-0 rounded-full border border-line bg-cream px-2.5 py-1 text-[8.5px] font-semibold uppercase tracking-[0.12em] text-muted">
@@ -181,7 +223,22 @@ export function SimulatorTab({
               </span>
             </div>
 
-            <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose/20 bg-powder/20 px-3 py-2.5">
+            <div className="mt-4 space-y-2">
+              <GroupSelector
+                value={{ key: groupKey, name: groupName }}
+                onChange={onGroupChange}
+                label="Your group"
+                ariaLabel="Select your group"
+              />
+              <GroupSelector
+                value={{ key: rivalKey, name: rivalName }}
+                onChange={onRivalChange}
+                label="Rival group"
+                ariaLabel="Select the rival group"
+              />
+            </div>
+
+            <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-rose/20 bg-powder/20 px-3 py-2.5">
               <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface text-rose shadow-[0_1px_2px_rgba(37,35,35,0.06)]">
                 <SlidersHorizontal
                   size={12}
@@ -191,74 +248,59 @@ export function SimulatorTab({
               </span>
               <p className="text-[10.5px] leading-relaxed text-ink/75">
                 <span className="font-semibold text-ink">
-                  Interactive Simulator
+                  Where the numbers come from.
                 </span>{" "}
-                — Drag sliders or type raw scores to test &apos;what-if&apos;
-                scenarios against your rival
+                Digital, Physical and SNS are the 0–10,000 indices published by
+                @KshowAnalysis1. Pre-vote is the 0–10,000 score derived from the
+                show app&apos;s pre-vote ranking. Presets are sample profiles —
+                paste the current values.
               </p>
             </div>
 
-            <div className="mt-4 space-y-5">
+            <div className="mt-4 space-y-3">
               {strengthFields.map((field) => (
-                <div key={field.key}>
-                  <div>
+                <div
+                  key={field.key}
+                  className="rounded-xl border border-line bg-cream/50 p-3"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
                     <p className="text-[12.5px] font-semibold">{field.label}</p>
-                    <p className="text-[10px] text-muted">{field.hint}</p>
+                    <p className="truncate text-[9.5px] text-muted">
+                      {field.hint}
+                    </p>
                   </div>
 
-                  <div className="mt-2 space-y-1.5">
-                    <div className="flex items-center gap-2">
-                      <span className="flex w-10 shrink-0 items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.08em] text-muted">
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <div>
+                      <p className="flex items-center gap-1 text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">
                         <span className="h-1.5 w-1.5 rounded-full bg-rose" />
                         You
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <RangeSlider
+                      </p>
+                      <div className="mt-1">
+                        <RawScoreField
                           value={strengths[field.key]}
-                          min={0}
-                          max={100}
-                          step={0.1}
                           onChange={(value) =>
                             onStrengthChange("you", field.key, value)
                           }
-                          ariaLabel={`Your ${field.label} strength`}
-                          tone="rose"
+                          ariaLabel={`Your ${field.label} raw score out of 10000`}
                         />
                       </div>
-                      <RawScoreField
-                        value={strengths[field.key]}
-                        onChange={(value) =>
-                          onStrengthChange("you", field.key, value)
-                        }
-                        ariaLabel={`Your ${field.label} raw score out of 10000`}
-                      />
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <span className="flex w-10 shrink-0 items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.08em] text-muted">
+                    <div>
+                      <p className="flex items-center gap-1 text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">
                         <span className="h-1.5 w-1.5 rounded-full bg-ink" />
                         Rival
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <RangeSlider
+                      </p>
+                      <div className="mt-1">
+                        <RawScoreField
                           value={competitor[field.key]}
-                          min={0}
-                          max={100}
-                          step={0.1}
                           onChange={(value) =>
                             onStrengthChange("rival", field.key, value)
                           }
-                          ariaLabel={`Rival ${field.label} strength`}
-                          tone="ink"
+                          ariaLabel={`Rival ${field.label} raw score out of 10000`}
                         />
                       </div>
-                      <RawScoreField
-                        value={competitor[field.key]}
-                        onChange={(value) =>
-                          onStrengthChange("rival", field.key, value)
-                        }
-                        ariaLabel={`Rival ${field.label} raw score out of 10000`}
-                      />
                     </div>
                   </div>
                 </div>
@@ -270,9 +312,9 @@ export function SimulatorTab({
         <div className="lg:col-span-7">
           <Card className="p-5">
             <div className="flex items-center justify-between gap-3">
-              <Eyebrow>Where the points come from</Eyebrow>
+              <Eyebrow>Projected score share</Eyebrow>
               <span className="text-[10px] tabular-nums text-muted">
-                {projection.voteShare.toFixed(1)}% drop share
+                {formatNumber(votes)} planned votes
               </span>
             </div>
 
@@ -311,12 +353,19 @@ export function SimulatorTab({
                 className="mt-0.5 shrink-0"
                 aria-hidden="true"
               />
-              <p>
-                Pre-vote categories start from the known pre-vote score and add
-                your vote drop. Live vote starts from the known pre-vote share
-                (50/50 when both are 0) and adds a bounded drop boost;
-                broadcast, on-air and committee follow overall fandom strength.
-              </p>
+              <div>
+                <p>
+                  Digital, Physical and SNS use the prediction-account indices.
+                  Pre-vote starts from the show ranking on the same 0–10,000
+                  scale and adds your planned pre-vote votes. Live vote uses the
+                  same fandom base plus your planned live votes. Broadcast,
+                  on-air and committee use the average fandom index.
+                </p>
+                <p className="mt-1.5 font-semibold text-ink/70">
+                  The rows add up to {projection.confidence.toFixed(1)} for you
+                  and {projection.scoreRival.toFixed(1)} for the rival.
+                </p>
+              </div>
             </div>
           </Card>
         </div>

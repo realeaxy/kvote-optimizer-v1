@@ -1,6 +1,7 @@
 import type {
   AppState,
   CategoryKey,
+  PaidRates,
   Platform,
   PlatformId,
   Show,
@@ -36,6 +37,8 @@ export const PRE_VOTE_CATEGORIES: CategoryKey[] = [
 
 export const MAX_BUDGET = 1_000;
 export const MAX_ALLOCATION = 2_000_000;
+export const MIN_PAID_RATE = 10;
+export const MAX_PAID_RATE = 1_000;
 
 export const PLATFORMS: Record<PlatformId, Platform> = {
   mubeat: {
@@ -252,7 +255,6 @@ export const SHOWS: Show[] = [
     short: "M Countdown",
     wallets: ["mnetplus"],
     paidVotesPerUsd: 180,
-    votePool: 24_000,
     weights: {
       digital: 50,
       physical: 15,
@@ -267,7 +269,6 @@ export const SHOWS: Show[] = [
     short: "Music Bank",
     wallets: ["fancast"],
     paidVotesPerUsd: 400,
-    votePool: 22_000,
     weights: {
       digital: 60,
       physical: 5,
@@ -282,7 +283,6 @@ export const SHOWS: Show[] = [
     short: "Inkigayo",
     wallets: ["linc", "higher"],
     paidVotesPerUsd: 300,
-    votePool: 28_000,
     weights: {
       digital: 55,
       physical: 10,
@@ -298,7 +298,6 @@ export const SHOWS: Show[] = [
     short: "Show Champion",
     wallets: ["idolchamp"],
     paidVotesPerUsd: 320,
-    votePool: 16_000,
     weights: {
       digital: 35,
       physical: 15,
@@ -313,7 +312,6 @@ export const SHOWS: Show[] = [
     short: "The Show",
     wallets: [],
     paidVotesPerUsd: 250,
-    votePool: 12_000,
     weights: {
       digital: 40,
       physical: 10,
@@ -329,7 +327,6 @@ export const SHOWS: Show[] = [
     short: "Music Core",
     wallets: ["mubeat", "muniverse"],
     paidVotesPerUsd: 400,
-    votePool: 24_000,
     weights: {
       digital: 50,
       physical: 10,
@@ -349,7 +346,6 @@ export const SHOWS: Show[] = [
       "Mubeat covers both Pre-Vote and Live Vote — together they are 30% of the total score.",
     wallets: ["mubeat"],
     paidVotesPerUsd: 300,
-    votePool: 20_000,
     weights: {
       digital: 45,
       preVote: 15,
@@ -368,6 +364,8 @@ export const SHOWS_BY_ID = Object.fromEntries(
 export const DEFAULT_STATE: AppState = {
   groupName: "IVE",
   groupKey: "ive",
+  rivalName: "Main rival",
+  rivalKey: "custom",
   currency: "USD",
   budget: 60,
   free: {
@@ -380,7 +378,9 @@ export const DEFAULT_STATE: AppState = {
     mnetplus: 0,
   },
   showId: "mcountdown",
-  allocation: 10_000,
   strengths: { ...PRESET_GROUPS_BY_ID.ive.profile.strengths },
   competitor: { ...PRESET_GROUPS_BY_ID.ive.profile.rival },
+  paidRates: Object.fromEntries(
+    SHOWS.map((show) => [show.id, show.paidVotesPerUsd]),
+  ) as PaidRates,
 };

@@ -6,6 +6,8 @@ import {
   EUR_PER_USD,
   MAX_ALLOCATION,
   MAX_BUDGET,
+  MAX_PAID_RATE,
+  MIN_PAID_RATE,
   PLATFORMS,
   PRESET_GROUPS_BY_ID,
   SHOWS_BY_ID,
@@ -14,6 +16,7 @@ import {
   availableVotes,
   buildRecommendations,
   freeVotesForShow,
+  paidRateFor,
   project,
   toUsd,
 } from "@/lib/engine";
@@ -31,13 +34,22 @@ export default function Home() {
 
   const budgetUsd = toUsd(state.budget, state.currency);
   const show = SHOWS_BY_ID[state.showId];
+  const paidRate = paidRateFor(state, show);
   const freeVotes = freeVotesForShow(state.free, show);
-  const available = availableVotes(state.free, budgetUsd, show);
-  const votes = Math.min(state.allocation, available);
+  const available = availableVotes(state.free, budgetUsd, show, paidRate);
+  const votes = Math.min(available, MAX_ALLOCATION);
 
   const projection = useMemo(
-    () => project(show, state.strengths, state.competitor, votes, freeVotes),
-    [show, state.strengths, state.competitor, votes, freeVotes],
+    () =>
+      project(
+        show,
+        state.strengths,
+        state.competitor,
+        votes,
+        freeVotes,
+        paidRate,
+      ),
+    [show, state.strengths, state.competitor, votes, freeVotes, paidRate],
   );
 
   const recommendations = useMemo(
@@ -87,11 +99,59 @@ export default function Home() {
             groupKey,
             groupName,
             strengths: { ...preset.profile.strengths },
-            competitor: { ...preset.profile.rival },
           }
         : { ...previous, groupKey, groupName },
     );
   };
+
+  const updateRival = (rivalKey: string, rivalName: string) => {
+    const preset = PRESET_GROUPS_BY_ID[rivalKey];
+    setState((previous) =>
+      preset
+        ? {
+            ...previous,
+            rivalKey,
+            rivalName,
+            competitor: { ...preset.profile.strengths },
+          }
+        : { ...previous, rivalKey, rivalName },
+    );
+  };
+
+  const updateCurrency = (currency: Currency) =>
+    setState((previous) => {
+      if (previous.currency === currency) return previous;
+      const converted =
+        currency === "EUR"
+          ? previous.budget * EUR_PER_USD
+          : previous.budget / EUR_PER_USD;
+      return {
+        ...previous,
+        currency,
+        budget: Math.min(
+          MAX_BUDGET,
+          Math.max(0, Math.round(converted * 100) / 100),
+        ),
+      };
+    });
+
+  const updateBudget = (value: number) =>
+    setState((previous) => ({
+      ...previous,
+      budget: Math.min(MAX_BUDGET, Math.max(0, value)),
+    }));
+
+  const updatePaidRate = (value: number) =>
+    setState((previous) => ({
+      ...previous,
+      paidRates: {
+        ...previous.paidRates,
+        [show.id]: Math.min(
+          MAX_PAID_RATE,
+          Math.max(MIN_PAID_RATE, Math.round(value)),
+        ),
+      },
+    }));
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col px-4 pb-32 pt-6 md:max-w-6xl md:px-6 md:pb-14 md:pt-8 lg:px-8">
@@ -106,7 +166,7 @@ export default function Home() {
                 K-Vote Optimizer
               </p>
               <p className="mt-0.5 text-[10px] text-muted">
-                Voting ROI, simplified
+                Vote strategy, simplified
               </p>
             </div>
           </div>
@@ -139,7 +199,7 @@ export default function Home() {
               V1
             </span>
             <p className="text-[9.5px] font-medium uppercase tracking-[0.16em] text-muted">
-              December 2026 ┬À Music show cycle
+              December 2026 · Music show cycle
             </p>
           </div>
         </div>
@@ -150,26 +210,24 @@ export default function Home() {
           <SimulatorTab
             projection={projection}
             recommendations={recommendations}
-            available={available}
             freeVotes={freeVotes}
             currency={state.currency}
+            budget={state.budget}
+            paidRate={paidRate}
             groupName={state.groupName.trim() || "Custom group"}
+            groupKey={state.groupKey}
+            rivalName={state.rivalName.trim() || "Main rival"}
+            rivalKey={state.rivalKey}
             strengths={state.strengths}
             competitor={state.competitor}
             onShowChange={(id) =>
               setState((previous) => ({ ...previous, showId: id }))
             }
-            onAllocationChange={(value) =>
-              setState((previous) => ({
-                ...previous,
-                allocation: Math.min(
-                  available,
-                  MAX_ALLOCATION,
-                  Math.max(0, value),
-                ),
-              }))
-            }
+            onBudgetChange={updateBudget}
+            onCurrencyChange={updateCurrency}
             onStrengthChange={updateStrength}
+            onGroupChange={updateGroup}
+            onRivalChange={updateRival}
           />
         )}
 
@@ -178,32 +236,13 @@ export default function Home() {
             currency={state.currency}
             budget={state.budget}
             budgetUsd={budgetUsd}
+            paidRate={paidRate}
             free={state.free}
             freeVotes={freeVotes}
             show={show}
-            onCurrencyChange={(currency: Currency) =>
-              setState((previous) => {
-                if (previous.currency === currency) return previous;
-                const converted =
-                  currency === "EUR"
-                    ? previous.budget * EUR_PER_USD
-                    : previous.budget / EUR_PER_USD;
-                return {
-                  ...previous,
-                  currency,
-                  budget: Math.min(
-                    MAX_BUDGET,
-                    Math.max(0, Math.round(converted * 100) / 100),
-                  ),
-                };
-              })
-            }
-            onBudgetChange={(value) =>
-              setState((previous) => ({
-                ...previous,
-                budget: Math.min(MAX_BUDGET, Math.max(0, value)),
-              }))
-            }
+            onCurrencyChange={updateCurrency}
+            onBudgetChange={updateBudget}
+            onPaidRateChange={updatePaidRate}
             onFreeChange={updateFree}
           />
         )}
@@ -212,6 +251,7 @@ export default function Home() {
           <ShareTab
             groupName={state.groupName}
             groupKey={state.groupKey}
+            rivalName={state.rivalName}
             selectedShowId={state.showId}
             recommendations={recommendations}
           />
@@ -219,7 +259,7 @@ export default function Home() {
       </main>
 
       <footer className="mt-8 pb-1 text-center text-[9.5px] leading-relaxed text-muted md:mt-10">
-        Fan-made planning tool ┬À Illustrative estimates, not affiliated with
+        Fan-made planning tool · Illustrative estimates, not affiliated with
         broadcasters or voting apps.
       </footer>
 

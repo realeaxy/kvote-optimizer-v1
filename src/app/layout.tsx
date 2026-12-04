@@ -17,9 +17,9 @@ const siteUrl =
       ? `https://${process.env.VERCEL_URL}`
       : "https://kvote-optimizer-v1.vercel.app");
 
-const title = "K-Vote Optimizer — Voting ROI, simplified";
+const title = "K-Vote Optimizer — Vote strategy, simplified";
 const description =
-  "Plan your K-pop music show voting budget, free wallets and vote drop. See where your votes have the highest win probability.";
+  "Compare your fandom strength against a rival, plan your K-pop music show voting budget, and see where your votes have the most impact.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "K-Vote Optimizer — voting ROI, simplified",
+        alt: "K-Vote Optimizer — vote strategy, simplified",
       },
     ],
   },

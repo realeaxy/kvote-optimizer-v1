@@ -42,7 +42,6 @@ export type Show = {
   voteNote?: string;
   wallets: PlatformId[];
   paidVotesPerUsd: number;
-  votePool: number;
   weights: Partial<Record<CategoryKey, number>>;
 };
 
@@ -65,19 +64,23 @@ export type Platform = {
 
 export type FreeCredits = Record<PlatformId, number>;
 
+export type PaidRates = Record<ShowId, number>;
+
 export type AppState = {
   groupName: string;
   groupKey: string;
+  rivalName: string;
+  rivalKey: string;
   currency: Currency;
   budget: number;
   free: FreeCredits;
   showId: ShowId;
-  allocation: number;
   strengths: Record<StrengthKey, number>;
   competitor: Record<StrengthKey, number>;
+  paidRates: PaidRates;
 };
 
-export type Status = "blocked" | "push" | "invest";
+export type Status = "behind" | "level" | "ahead";
 
 export type ScoreRow = {
   key: CategoryKey;
@@ -93,11 +96,10 @@ export type ScoreRow = {
 export type Projection = {
   show: Show;
   votes: number;
-  voteShare: number;
+  confidence: number;
   scoreYou: number;
   scoreRival: number;
   gap: number;
-  winProbability: number;
   status: Status;
   rows: ScoreRow[];
   requiredVotes: number | null;

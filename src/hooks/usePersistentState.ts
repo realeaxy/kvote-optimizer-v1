@@ -3,18 +3,28 @@
 import { useEffect, useState } from "react";
 import {
   DEFAULT_STATE,
-  MAX_ALLOCATION,
   MAX_BUDGET,
+  MAX_PAID_RATE,
+  MIN_PAID_RATE,
   PLATFORM_ORDER,
   PLATFORMS,
   PRESET_GROUPS,
   PRESET_GROUPS_BY_ID,
   SHOWS,
 } from "@/lib/data";
-import type { AppState, FreeCredits, StrengthKey } from "@/lib/types";
+import type {
+  AppState,
+  FreeCredits,
+  PaidRates,
+  StrengthKey,
+} from "@/lib/types";
 
-const STORAGE_KEY = "kvote-optimizer:v3";
-const LEGACY_KEYS = ["kvote-optimizer:v2", "kvote-optimizer:v1"];
+const STORAGE_KEY = "kvote-optimizer:v4";
+const LEGACY_KEYS = [
+  "kvote-optimizer:v3",
+  "kvote-optimizer:v2",
+  "kvote-optimizer:v1",
+];
 
 function asNumber(
   value: unknown,
@@ -79,27 +89,52 @@ function mergeState(
   const groupProfile =
     group.id !== "custom" ? PRESET_GROUPS_BY_ID[group.id]?.profile : undefined;
   const strengthsFallback = groupProfile?.strengths ?? DEFAULT_STATE.strengths;
-  const rivalFallback = groupProfile?.rival ?? DEFAULT_STATE.competitor;
+
+  const storedRivalKey =
+    typeof parsed.rivalKey === "string" ? parsed.rivalKey : undefined;
+  const isCustomRival = storedRivalKey === "custom" || !storedRivalKey;
+  const rawRivalName =
+    typeof parsed.rivalName === "string" ? parsed.rivalName : "";
+  const rivalPreset = storedRivalKey
+    ? PRESET_GROUPS.find((item) => item.id === storedRivalKey)
+    : undefined;
+  const rivalName = rawRivalName.trim()
+    ? rawRivalName
+    : isCustomRival
+      ? "Main rival"
+      : DEFAULT_STATE.rivalName;
+  const rival = rivalPreset
+    ? { id: rivalPreset.id, name: rivalPreset.name }
+    : { id: "custom", name: rivalName };
+  const rivalFallback =
+    rivalPreset?.profile.strengths ?? DEFAULT_STATE.competitor;
+
+  const paidRates = SHOWS.reduce((accumulator, show) => {
+    accumulator[show.id] = asNumber(
+      parsed.paidRates?.[show.id],
+      show.paidVotesPerUsd,
+      MIN_PAID_RATE,
+      MAX_PAID_RATE,
+    );
+    return accumulator;
+  }, {} as PaidRates);
 
   return {
     ...DEFAULT_STATE,
     ...parsed,
     groupName: group.name,
     groupKey: group.id,
+    rivalName: rival.name,
+    rivalKey: rival.id,
     showId:
       SHOWS.find((show) => show.id === parsed.showId)?.id ??
       DEFAULT_STATE.showId,
     currency: parsed.currency === "EUR" ? "EUR" : "USD",
     budget: asNumber(parsed.budget, DEFAULT_STATE.budget, 0, MAX_BUDGET),
-    allocation: asNumber(
-      parsed.allocation,
-      DEFAULT_STATE.allocation,
-      0,
-      MAX_ALLOCATION,
-    ),
     free,
     strengths: mergeStrengths(parsed.strengths, strengthsFallback),
     competitor: mergeStrengths(parsed.competitor, rivalFallback),
+    paidRates,
   };
 }
 
@@ -118,8 +153,9 @@ export function usePersistentState() {
       const raw = current ?? legacy;
 
       if (raw) {
-        // v3 introduces the 2026 wallet currencies. Non-wallet settings are
-        // preserved; legacy wallet keys are reset to the new defaults.
+        // v4 replaces the win-probability model with a confidence share and
+        // adds a named rival plus per-show paid rates. Wallet, budget and
+        // strength settings are preserved from older schemas.
         setState(
           mergeState(JSON.parse(raw) as Partial<AppState>, {
             resetWallet: !current,

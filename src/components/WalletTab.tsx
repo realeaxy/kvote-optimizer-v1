@@ -2,7 +2,7 @@
 
 import { Info, Megaphone, Minus, Plus, Wallet } from "lucide-react";
 import type { Currency, FreeCredits, PlatformId, Show } from "@/lib/types";
-import { MAX_BUDGET, PLATFORM_ORDER, PLATFORMS } from "@/lib/data";
+import { MAX_BUDGET, MAX_PAID_RATE, MIN_PAID_RATE, PLATFORM_ORDER, PLATFORMS } from "@/lib/data";
 import {
   budgetToVotes,
   platformLiveVotes,
@@ -18,24 +18,28 @@ export function WalletTab({
   currency,
   budget,
   budgetUsd,
+  paidRate,
   free,
   freeVotes,
   show,
   onCurrencyChange,
   onBudgetChange,
+  onPaidRateChange,
   onFreeChange,
 }: {
   currency: Currency;
   budget: number;
   budgetUsd: number;
+  paidRate: number;
   free: FreeCredits;
   freeVotes: number;
   show: Show;
   onCurrencyChange: (currency: Currency) => void;
   onBudgetChange: (value: number) => void;
+  onPaidRateChange: (value: number) => void;
   onFreeChange: (platform: PlatformId, value: number) => void;
 }) {
-  const paidVotes = budgetToVotes(budgetUsd, show);
+  const paidVotes = budgetToVotes(budgetUsd, paidRate);
   const otherCurrency: Currency = currency === "USD" ? "EUR" : "USD";
   const directVotes = show.wallets.reduce((total, id) => {
     const platform = PLATFORMS[id];
@@ -243,8 +247,7 @@ export function WalletTab({
             />
             <p>
               No 2026 saveable wallet is linked to {show.name}. Free votes are 0
-              for this show; your vote drop is funded by the paid top-up
-              capacity.
+              for this show; your plan is funded by the paid top-up capacity.
             </p>
           </div>
         )}
@@ -275,11 +278,42 @@ export function WalletTab({
           <p className="mt-2 text-[10.5px] text-muted">
             {formatMoney(budgetUsd, currency)}
             {currency === "EUR" && ` (≈ ${formatMoney(budgetUsd, "USD")})`} at ~
-            {show.paidVotesPerUsd} votes / $1.
+            {formatNumber(paidRate)} votes / $1.
           </p>
+
+          <div className="mt-3 rounded-xl border border-line bg-cream/60 p-3">
+            <div className="flex items-center justify-between gap-3">
+              <label
+                htmlFor="paid-rate"
+                className="text-[9.5px] font-semibold uppercase tracking-[0.13em] text-muted"
+              >
+                Votes per $1
+              </label>
+              <span className="text-[9px] text-muted">editable estimate</span>
+            </div>
+            <input
+              id="paid-rate"
+              type="number"
+              inputMode="numeric"
+              min={MIN_PAID_RATE}
+              max={MAX_PAID_RATE}
+              step={10}
+              value={paidRate}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                onPaidRateChange(
+                  Number.isFinite(next) ? next : MIN_PAID_RATE,
+                );
+              }}
+              aria-label={`Paid votes per US dollar for ${show.short}`}
+              className="mt-1.5 h-9 w-full rounded-lg border border-line bg-surface px-2 text-right text-[15px] font-semibold tabular-nums outline-none transition focus:border-rose/60"
+            />
+          </div>
+
           <p className="mt-3 text-[9.5px] leading-relaxed text-muted">
-            Paid pack pricing varies by platform; this top-up is a planning
-            estimate and stays separate from your saved wallet credits.
+            Paid pack pricing varies by platform. This rate is a planning
+            estimate, editable per show, and stays separate from your saved
+            wallet credits.
           </p>
         </Card>
 
@@ -306,8 +340,8 @@ export function WalletTab({
 
       <p className="px-1 text-[10px] leading-relaxed text-muted">
         Wallet conversions and farming caps follow the 2026 app routines. Each
-        wallet is capped at a realistic planning maximum. Competitor vote pools
-        and paid top-up rates are planning estimates.
+        wallet is capped at a realistic planning maximum. Paid top-up rates are
+        editable planning estimates.
       </p>
     </div>
   );

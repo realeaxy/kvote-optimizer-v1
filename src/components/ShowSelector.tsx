@@ -31,7 +31,7 @@ export function ShowSelector({
         <div>
           <Eyebrow>Target show</Eyebrow>
           <p className="mt-1 text-[12px] text-muted">
-            Status reflects your current plan
+            Confidence reflects fandom strength
           </p>
         </div>
         <span className="text-[10px] uppercase tracking-[0.14em] text-muted">
@@ -78,7 +78,7 @@ export function ShowSelector({
                   isActive ? "text-white/60" : "text-muted"
                 }`}
               >
-                {projection.winProbability.toFixed(0)}% win
+                {projection.confidence.toFixed(0)} conf
               </span>
             </button>
           );

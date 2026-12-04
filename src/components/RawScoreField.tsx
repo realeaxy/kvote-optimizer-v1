@@ -12,7 +12,7 @@ export function RawScoreField({
   const rawValue = Math.round(value * 100);
 
   return (
-    <div className="relative shrink-0">
+    <div className="relative w-full">
       <input
         type="number"
         inputMode="numeric"
@@ -32,7 +32,7 @@ export function RawScoreField({
         onWheel={(event) => event.currentTarget.blur()}
         aria-label={ariaLabel}
         title="Raw score out of 10,000"
-        className="h-9 w-[94px] rounded-lg border border-line bg-cream/70 pl-2 pr-7 text-right text-[16px] font-semibold tabular-nums outline-none transition focus:border-rose/60 focus:bg-surface"
+        className="h-9 w-full rounded-lg border border-line bg-cream/70 pl-2 pr-7 text-right text-[16px] font-semibold tabular-nums outline-none transition focus:border-rose/60 focus:bg-surface"
       />
       <span
         aria-hidden="true"

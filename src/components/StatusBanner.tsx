@@ -6,21 +6,19 @@ import { STATUS_META } from "@/lib/status";
 import { formatMoney, formatNumber } from "@/lib/format";
 
 const ICONS = {
-  blocked: ShieldAlert,
-  push: AlertTriangle,
-  invest: TrendingUp,
+  behind: ShieldAlert,
+  level: AlertTriangle,
+  ahead: TrendingUp,
 };
 
 export function StatusBanner({
   projection,
   currency,
-  available,
-  freeVotes,
+  maxVotes,
 }: {
   projection: Projection;
   currency: Currency;
-  available: number;
-  freeVotes: number;
+  maxVotes: number;
 }) {
   const meta = STATUS_META[projection.status];
   const Icon = ICONS[projection.status];
@@ -28,50 +26,44 @@ export function StatusBanner({
     projection.extraVotes > 0
       ? Math.ceil(projection.extraVotes / 100) * 100
       : 0;
-  const headroom = Math.max(0, available - projection.votes);
-  const unusedFreeVotes = Math.max(0, freeVotes - projection.votes);
-  const paidExtraVotes = Math.max(0, extraVotes - unusedFreeVotes);
-  const extraCostUsd = paidExtraVotes / projection.show.paidVotesPerUsd;
-  const canCoverWithPlan = extraVotes > 0 && extraVotes <= headroom;
+  const headroomToMax = Math.max(0, maxVotes - projection.votes);
+  const canReachWithMax = extraVotes > 0 && extraVotes <= headroomToMax;
+  const cost =
+    projection.extraCostUsd > 0
+      ? ` (~${formatMoney(projection.extraCostUsd, currency)} paid)`
+      : "";
+  const freeNote =
+    extraVotes > 0 && projection.extraCostUsd === 0
+      ? " Your saved free votes cover it."
+      : "";
+  const pointsFromLevel = Math.abs(50 - projection.confidence).toFixed(1);
 
-  let title = "Invest in this show";
+  let title = "You are ahead";
   let message = "";
 
-  if (projection.status === "blocked") {
-    title = "No realistic path with this plan";
-    message = `The rival's structural lead on ${projection.show.name} leaves little room for your current drop. Save your budget for a stronger show, or check the strategy card for the least-bad target.`;
-  } else if (projection.status === "push") {
+  if (projection.status === "behind") {
     if (projection.requiredVotes === null) {
-      title = "A full push may not be enough";
-      message = `Even a maximum vote drop may not flip ${projection.show.name}. If another show is above the push threshold, reallocating there is the higher-ROI move.`;
-    } else if (Math.abs(projection.gap) <= 0.05) {
-      title = "Neck and neck";
-      message = `Your plan is level with the rival on ${projection.show.name}. A small vote push would break the tie.`;
-    } else if (projection.gap > 0) {
-      title = "Protect your lead";
-      message = `You are projected 1st on ${projection.show.name}. Hold your lead and avoid overspending on extra votes.`;
-    } else if (!canCoverWithPlan) {
-      const cost =
-        extraCostUsd > 0
-          ? ` (~${formatMoney(extraCostUsd, currency)} paid)`
-          : "";
-      title = "Out of reach with this budget";
-      message = `Taking 1st needs ~${formatNumber(extraVotes)} extra votes${cost}. Your current plan has only ${formatNumber(headroom)} votes of headroom, so raise the budget or pick another show.`;
+      title = "Structurally behind";
+      message = `Even a maximum simulated plan does not reach level on ${projection.show.name}. This matchup is unfavorable; consider another show.`;
+    } else if (!canReachWithMax) {
+      title = "Out of reach even at max budget";
+      message = `Reaching level needs ~${formatNumber(extraVotes)} more votes${cost}. Even the maximum budget falls short, so votes alone may not flip this matchup.`;
     } else {
-      const cost =
-        extraCostUsd > 0
-          ? ` (~${formatMoney(extraCostUsd, currency)} paid)`
-          : "";
-      const freeNote =
-        extraCostUsd > 0 ? "" : " Your saved free votes cover it.";
-      title = "Close the gap";
-      message = `Add ~${formatNumber(extraVotes)} votes${cost} beyond this plan to take 1st on ${projection.show.name}.${freeNote}`;
+      title = "Rival is ahead on fandom strength";
+      message = `You are ${pointsFromLevel} points below level. Add ~${formatNumber(extraVotes)} more votes${cost} to reach it.${freeNote}`;
+    }
+  } else if (projection.status === "level") {
+    title = "Level matchup";
+    if (extraVotes > 0 && canReachWithMax) {
+      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, inside the level band (45–55). Add ~${formatNumber(extraVotes)} more votes${cost} to move above it.${freeNote}`;
+    } else if (extraVotes > 0) {
+      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, inside the level band (45–55). Reaching 50 would need ~${formatNumber(extraVotes)} more votes${cost}, beyond the maximum budget. The indices matter more than votes here.`;
+    } else {
+      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, inside the level band (45–55). Small changes in indices or votes can move it either way.`;
     }
   } else {
-    title = "Invest in this show";
-    message = `Strong position for this budget. Your current plan clears the rival by ${Math.abs(
-      projection.gap,
-    ).toFixed(1)} weighted points.`;
+    title = "You are ahead on fandom strength";
+    message = `Your projected share is ${projection.confidence.toFixed(1)} / 100, ${Math.abs(projection.gap).toFixed(1)} points above the rival. Extra votes have diminishing returns; protect the lead.`;
   }
 
   return (
