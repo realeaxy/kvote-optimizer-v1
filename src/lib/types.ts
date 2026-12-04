@@ -6,6 +6,7 @@ export type TabId = "simulator" | "wallet" | "share";
 
 export type PlatformId =
   | "mubeat"
+  | "mubeattickets"
   | "muniverse"
   | "linc"
   | "higher"
@@ -63,6 +64,7 @@ export type Platform = {
   id: PlatformId;
   name: string;
   currency: string;
+  unit?: string;
   venue: string;
   preVoteCost: number | null;
   liveVoteCost: number | null;

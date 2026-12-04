@@ -38,19 +38,19 @@ No backend, no login. Everything is stored in `localStorage`.
 - **Monthly budget cap + per-show allocation** — set the monthly budget once,
   then give each show its own share. The plan uses only that show's allocation;
   the rest stays available for other shows.
-- **2026 free-vote wallet** — Mubeat Heart Beats, Muniverse Ad Lumys, LiNC
-  Fan Points, Higher Rubies, Idol Champ Ruby Chamsims and Fancast Blue Hearts,
-  with per-app conversion rates and ad-farming caps. Each wallet is capped at a
-  realistic planning maximum. Credits are converted per vote type: apps that
-  support both pre-vote and live split their credits by the show's vote
-  weights and use each app's own rate.
+- **2026 free-vote wallet** — Mubeat Heart Beats, Mubeat tickets, Muniverse Ad
+  Lumys, LiNC Fan Points, Higher Rubies, Idol Champ Ruby Chamsims and Fancast
+  Blue Hearts, with per-app conversion rates and ad-farming caps. Each wallet is
+  capped at a realistic planning maximum. Credits are converted per vote type:
+  apps that support both pre-vote and live split their credits by the show's
+  vote weights and use each app's own rate.
 - **Mnet Plus direct ads** — no saved credits; the 5 pre-vote ads + 1 live ad
   per day (6 votes) are applied automatically when M Countdown is selected.
 - **Show selector** — the seven major shows with their scoring weights. Each
   card shows the matchup score and marks the current best show.
 - **SHOW K-POP (Arirang TV)** — Digital 45%, Pre-Vote 15%, Live Vote 15%,
-  Physical 10%, SNS 10%, Broadcast 5%. Mubeat covers both vote categories,
-  which together are 30% of the score.
+  Physical 10%, SNS 10%, Broadcast 5%. Pre-vote uses Mubeat tickets: 5 ads = 1
+  ticket, up to 50 ads a day (10 tickets = 10 pre-votes).
 - **Advanced two-step view** — compare against a cutoff rival (the group in the
   last eligible slot) and a target rival, with editable slots and a full
   category table. The cutoff is not a hard exclusion; the app shows the votes
@@ -148,7 +148,9 @@ URL is derived from `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`; set
   pre-vote and live, its credits are split by the show's vote weights and
   converted at each app's rate. Live-only apps use their live rate. Mnet Plus
   direct ads are 5 pre-vote + 1 live ad per day (6 votes) and are auto-applied
-  only to M Countdown.
+  only to M Countdown. SHOW K-POP pre-vote uses a separate Mubeat ticket wallet:
+  1 ticket = 1 pre-vote, 5 ads per ticket, capped at 50 ads / 10 tickets a day.
+  Tickets are not mixed with Mubeat Heart Beats.
 - **The Show** has no 2026 saveable wallet mapped, so its free-vote balance is 0
   and it is funded by the paid top-up capacity.
 - **Budget cap.** The monthly budget is capped at 1,000 in the selected

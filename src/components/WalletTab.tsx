@@ -260,7 +260,7 @@ export function WalletTab({
           <div>
             <Eyebrow>Free vote wallet</Eyebrow>
             <p className="mt-1 text-[12px] text-muted">
-              Credits saved for {show.short}. Only linked apps count.
+              Saved credits or tickets for {show.short}. Only linked apps count.
             </p>
           </div>
           <span className="shrink-0 whitespace-nowrap rounded-full border border-line bg-cream px-2.5 py-1 text-[10px] font-semibold tabular-nums text-muted">
@@ -402,7 +402,7 @@ export function WalletTab({
               </p>
               <p className="mt-1 text-[10.5px] leading-relaxed text-muted">
                 {simple
-                  ? "Switch shows to see another app's credits. All wallet credits are saved in this browser."
+                  ? "Switch shows to see another app's balance. All wallet values are saved in this browser."
                   : "Wallet credits are converted per vote type. When an app supports both pre-vote and live, its credits are split by the show's vote weights and converted at each app's rate. Live-only apps use their live rate. Mnet Plus adds direct ad votes only when M Countdown is selected."}
               </p>
             </div>
@@ -459,12 +459,14 @@ function WalletCard({
       <div className="mt-2 space-y-0.5 text-[9px] leading-relaxed text-muted">
         {platform.preVoteCost !== null && (
           <p>
-            {platform.preVoteCost} {platform.currency} = 1 pre-vote
+            {platform.preVoteCost} {platform.unit ?? platform.currency} = 1
+            pre-vote
           </p>
         )}
         {platform.liveVoteCost !== null && (
           <p>
-            {platform.liveVoteCost} {platform.currency} = 1 live vote
+            {platform.liveVoteCost} {platform.unit ?? platform.currency} = 1
+            live vote
           </p>
         )}
       </div>

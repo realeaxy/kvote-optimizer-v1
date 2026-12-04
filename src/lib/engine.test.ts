@@ -105,15 +105,30 @@ describe("status bands", () => {
 });
 
 describe("vote plan", () => {
-  it("splits a dual-purpose wallet by vote weight", () => {
+  it("splits a dual-purpose Mubeat wallet by vote weight", () => {
     const split = platformFreeVotesForShow(
       "mubeat",
-      SHOWS_BY_ID.showkpop,
+      SHOWS_BY_ID.musiccore,
       6_000,
     );
-    // SHOW K-POP is 15% pre-vote and 15% live, so credits split 50/50:
+    // Music Core is 5% pre-vote and 5% live, so credits split 50/50:
     // 3,000 / 3 = 1,000 pre-votes and 3,000 / 30 = 100 live votes.
     expect(split).toEqual({ preVote: 1_000, liveVote: 100 });
+  });
+
+  it("uses Mubeat tickets as one pre-vote each", () => {
+    const split = platformFreeVotesForShow(
+      "mubeattickets",
+      SHOWS_BY_ID.showkpop,
+      10,
+    );
+    expect(split).toEqual({ preVote: 10, liveVote: 0 });
+  });
+
+  it("caps the SHOW K-POP ticket wallet at the daily maximum", () => {
+    expect(PLATFORMS.mubeattickets.maxCredits).toBe(10);
+    expect(PLATFORMS.mubeattickets.preVoteCost).toBe(1);
+    expect(PLATFORMS.mubeattickets.farmingTip).toContain("5 ads = 1 ticket");
   });
 
   it("splits Mnet Plus direct ads when the show has pre and live vote", () => {

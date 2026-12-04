@@ -46,13 +46,26 @@ export const PLATFORMS: Record<PlatformId, Platform> = {
     id: "mubeat",
     name: "Mubeat",
     currency: "Heart Beats",
-    venue: "Music Core + SHOW K-POP · Pre & Live",
+    venue: "Music Core · Pre & Live",
     preVoteCost: 3,
     liveVoteCost: 30,
     farmingTip: "3/ad · ~80–100 ads/day (240–300 Beats)",
     saveable: true,
     creditStep: 3,
     maxCredits: 30_000,
+  },
+  mubeattickets: {
+    id: "mubeattickets",
+    name: "Mubeat Tickets",
+    currency: "Tickets",
+    unit: "ticket",
+    venue: "SHOW K-POP · Pre-Vote",
+    preVoteCost: 1,
+    liveVoteCost: null,
+    farmingTip: "5 ads = 1 ticket · up to 50 ads/day (10 tickets)",
+    saveable: true,
+    creditStep: 1,
+    maxCredits: 10,
   },
   muniverse: {
     id: "muniverse",
@@ -135,6 +148,7 @@ export const PLATFORMS: Record<PlatformId, Platform> = {
 
 export const PLATFORM_ORDER: PlatformId[] = [
   "mubeat",
+  "mubeattickets",
   "muniverse",
   "linc",
   "higher",
@@ -344,8 +358,8 @@ export const SHOWS: Show[] = [
     short: "SHOW K-POP",
     network: "Arirang TV • Mon",
     voteNote:
-      "Mubeat covers both Pre-Vote and Live Vote — together they are 30% of the total score.",
-    wallets: ["mubeat"],
+      "Pre-vote uses Mubeat tickets: 5 ads = 1 ticket, up to 50 ads a day (10 tickets). Pre-Vote and Live Vote together are 30% of the score.",
+    wallets: ["mubeattickets"],
     paidVotesPerUsd: 300,
     weights: {
       digital: 45,
@@ -392,6 +406,7 @@ export const DEFAULT_STATE: AppState = {
   spend: Object.fromEntries(SHOWS.map((show) => [show.id, 0])) as ShowSpend,
   free: {
     mubeat: 18_000,
+    mubeattickets: 10,
     muniverse: 2_000,
     linc: 6_000,
     higher: 300,
