@@ -362,11 +362,31 @@ export const SHOWS_BY_ID = Object.fromEntries(
   SHOWS.map((show) => [show.id, show]),
 ) as Record<ShowId, Show>;
 
+export const SHOW_SLOTS: Record<ShowId, number> = {
+  mcountdown: 2,
+  musicbank: 2,
+  showkpop: 2,
+  theshow: 3,
+  musiccore: 3,
+  inkigayo: 3,
+  showchampion: 5,
+};
+
 export const DEFAULT_STATE: AppState = {
   groupName: "IVE",
   groupKey: "ive",
-  rivalName: "Main rival",
-  rivalKey: "custom",
+  rivals: {
+    cutoff: {
+      name: "Cutoff rival",
+      key: "custom",
+      strengths: { ...PRESET_GROUPS_BY_ID.rescene.profile.strengths },
+    },
+    target: {
+      name: "Main rival",
+      key: "custom",
+      strengths: { ...PRESET_GROUPS_BY_ID.ive.profile.rival },
+    },
+  },
   currency: "USD",
   budget: 60,
   spend: Object.fromEntries(SHOWS.map((show) => [show.id, 0])) as ShowSpend,
@@ -381,8 +401,8 @@ export const DEFAULT_STATE: AppState = {
   },
   showId: "mcountdown",
   strengths: { ...PRESET_GROUPS_BY_ID.ive.profile.strengths },
-  competitor: { ...PRESET_GROUPS_BY_ID.ive.profile.rival },
   paidRates: Object.fromEntries(
     SHOWS.map((show) => [show.id, show.paidVotesPerUsd]),
   ) as PaidRates,
+  slots: { ...SHOW_SLOTS },
 };

@@ -13,12 +13,24 @@ const ICONS = {
 
 export function StatusBanner({
   projection,
+  targetProjection,
+  cutoffProjection,
+  eligible,
   currency,
   maxVotes,
+  targetName,
+  cutoffName,
+  slots,
 }: {
   projection: Projection;
+  targetProjection: Projection;
+  cutoffProjection: Projection;
+  eligible: boolean;
   currency: Currency;
   maxVotes: number;
+  targetName: string;
+  cutoffName: string;
+  slots: number;
 }) {
   const meta = STATUS_META[projection.status];
   const Icon = ICONS[projection.status];
@@ -32,35 +44,47 @@ export function StatusBanner({
     projection.extraCostUsd > 0
       ? ` (~${formatMoney(projection.extraCostUsd, currency)} paid)`
       : "";
-  const pointsFromTie = Math.abs(50 - projection.confidence).toFixed(1);
+  const scoreGap = Math.abs(projection.gap).toFixed(1);
+  const stepLabel = eligible ? "Step 2 · Target" : "Step 1 · Cutoff";
+  const stepRivalName = eligible ? targetName : cutoffName;
 
   let title = "You are ahead";
   let message = "";
 
   if (projection.status === "behind") {
     if (projection.requiredVotes === null) {
-      title = "Structurally behind";
-      message = `Even the maximum plan does not reach a tie on ${projection.show.name}. This matchup is unfavorable; consider another show.`;
+      title = eligible ? "Eligible, but target out of reach" : "Structurally behind";
+      message = eligible
+        ? `You pass the cutoff, but even the maximum plan does not close the ${scoreGap}-point gap to ${targetName} on ${projection.show.name}. Consider another show.`
+        : `Even the maximum plan does not close the ${scoreGap}-point gap to the cutoff on ${projection.show.name}. This matchup is unfavorable; consider another show.`;
     } else if (!canReachWithMax) {
-      title = "Out of reach with the remaining budget";
-      message = `Reaching a tie needs ~${formatNumber(extraVotes)} more votes${cost}. Even giving this show all remaining budget falls short; reallocate from other shows or raise the monthly budget.`;
+      title = eligible
+        ? "Eligible, but target needs more budget"
+        : "Out of reach with the remaining budget";
+      message = `You are ${scoreGap} points behind ${stepRivalName}. Reaching a tie needs ~${formatNumber(extraVotes)} more votes${cost}. Even giving this show all remaining budget falls short; reallocate from other shows or raise the monthly budget.`;
     } else {
-      title = "Rival is ahead";
-      message = `You are ${pointsFromTie} points below a tie. Add ~${formatNumber(extraVotes)} more votes${cost} to reach it. Increase this show's allocation or raise the monthly budget.`;
+      title = eligible ? "Target is ahead" : "Cutoff is ahead";
+      message = `You are ${scoreGap} points behind ${stepRivalName}. Add ~${formatNumber(extraVotes)} more votes${cost} to reach a tie. Increase this show's allocation or raise the monthly budget.`;
     }
   } else if (projection.status === "close") {
-    title = "No clear favorite";
+    title = eligible ? "Eligible — target is too close" : "Cutoff is within reach";
     if (extraVotes > 0 && canReachWithMax) {
-      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, within 5 points of a tie (45–55). Add ~${formatNumber(extraVotes)} more votes${cost} to move above it. Increase this show's allocation or raise the monthly budget.`;
+      message = `You are ${scoreGap} points from ${stepRivalName}, within 5 points of a tie (45–55). Add ~${formatNumber(extraVotes)} more votes${cost} to move above it. Increase this show's allocation or raise the monthly budget.`;
     } else if (extraVotes > 0) {
-      message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, within 5 points of a tie (45–55). Reaching 50 would need ~${formatNumber(extraVotes)} more votes${cost}, beyond all remaining budget. Reallocate from other shows or raise the monthly budget.`;
+      message = `You are ${scoreGap} points from ${stepRivalName}, within 5 points of a tie (45–55). Reaching 50 would need ~${formatNumber(extraVotes)} more votes${cost}, beyond all remaining budget. Reallocate from other shows or raise the monthly budget.`;
     } else {
       message = `Your confidence is ${projection.confidence.toFixed(1)} / 100, within 5 points of a tie (45–55). Small changes in indices or votes can move it either way.`;
     }
   } else {
-    title = "You are ahead";
-    message = `Your projected share is ${projection.confidence.toFixed(1)} / 100, ${Math.abs(projection.gap).toFixed(1)} points above the rival. Extra votes have diminishing returns; protect the lead.`;
+    title = eligible ? "You are ahead of the target" : "Cutoff passed";
+    message = eligible
+      ? `You are ${scoreGap} points ahead of ${stepRivalName}. Extra votes have diminishing returns; protect the lead.`
+      : `You are ${scoreGap} points ahead of the cutoff rival. The next step is the target; extra votes now improve both steps.`;
   }
+
+  const otherLine = eligible
+    ? `Cutoff passed vs ${cutoffName} (${cutoffProjection.confidence.toFixed(1)} / 100).`
+    : `Then the target is ${targetName} (${targetProjection.confidence.toFixed(1)} / 100).`;
 
   return (
     <div role="status" className={`rounded-2xl border p-4 ${meta.banner}`}>
@@ -71,11 +95,15 @@ export function StatusBanner({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-[9.5px] font-semibold uppercase tracking-[0.16em]">
-              {meta.eyebrow}
+              {stepLabel}
             </span>
             <span className="h-1 w-1 rounded-full bg-current opacity-40" />
             <span className="text-[9.5px] font-semibold uppercase tracking-[0.16em] opacity-70">
               {projection.show.name}
+            </span>
+            <span className="h-1 w-1 rounded-full bg-current opacity-40" />
+            <span className="text-[9.5px] font-semibold uppercase tracking-[0.16em] opacity-70">
+              vs {stepRivalName}
             </span>
           </div>
           <p className="mt-1 text-[15px] font-semibold leading-snug text-ink">
@@ -83,6 +111,9 @@ export function StatusBanner({
           </p>
           <p className="mt-1 text-[12.5px] leading-relaxed opacity-90">
             {message}
+          </p>
+          <p className="mt-1 text-[10.5px] leading-relaxed opacity-70">
+            {otherLine} Cutoff slot: #{slots}.
           </p>
         </div>
       </div>

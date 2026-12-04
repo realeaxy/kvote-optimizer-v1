@@ -1,9 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Info, SlidersHorizontal, Wallet } from "lucide-react";
 import type {
   Currency,
   Projection,
+  RivalProfile,
+  RivalRole,
   ShowId,
   ShowRecommendation,
   StrengthKey,
@@ -11,7 +14,7 @@ import type {
 import { PRE_VOTE_CATEGORIES } from "@/lib/data";
 import { budgetToVotes, toUsd } from "@/lib/engine";
 import { formatLocalMoney, formatMoney, formatNumber, formatSigned } from "@/lib/format";
-import { Card, Eyebrow } from "./ui";
+import { Card, Eyebrow, Segmented } from "./ui";
 import { RangeSlider } from "./RangeSlider";
 import { RawScoreField } from "./RawScoreField";
 import { StatusBanner } from "./StatusBanner";
@@ -26,53 +29,86 @@ const STRENGTH_FIELDS: { key: StrengthKey; label: string; hint: string }[] = [
   { key: "preVote", label: "Pre-Voting", hint: "Show app pre-vote ranking" },
 ];
 
+const STEP_OPTIONS = [
+  { value: "cutoff", label: "Cutoff" },
+  { value: "target", label: "Target" },
+];
+
 export function SimulatorTab({
   projection,
+  targetProjection,
+  cutoffProjection,
+  eligible,
   recommendations,
   currency,
   monthlyBudget,
   showSpend,
   remainingBudget,
   paidRate,
+  slots,
   groupName,
   groupKey,
-  rivalName,
-  rivalKey,
   strengths,
-  competitor,
+  target,
+  cutoff,
   onShowChange,
   onShowSpendChange,
+  onSlotsChange,
   onStrengthChange,
   onGroupChange,
   onRivalChange,
+  onRivalStrengthChange,
   onGoToWallet,
 }: {
   projection: Projection;
+  targetProjection: Projection;
+  cutoffProjection: Projection;
+  eligible: boolean;
   recommendations: ShowRecommendation[];
   currency: Currency;
   monthlyBudget: number;
   showSpend: number;
   remainingBudget: number;
   paidRate: number;
+  slots: number;
   groupName: string;
   groupKey: string;
-  rivalName: string;
-  rivalKey: string;
   strengths: Record<StrengthKey, number>;
-  competitor: Record<StrengthKey, number>;
+  target: RivalProfile;
+  cutoff: RivalProfile;
   onShowChange: (id: ShowId) => void;
   onShowSpendChange: (value: number) => void;
+  onSlotsChange: (value: number) => void;
   onStrengthChange: (
     side: "you" | "rival",
     key: StrengthKey,
     value: number,
   ) => void;
   onGroupChange: (key: string, name: string) => void;
-  onRivalChange: (key: string, name: string) => void;
+  onRivalChange: (role: RivalRole, key: string, name: string) => void;
+  onRivalStrengthChange: (
+    role: RivalRole,
+    key: StrengthKey,
+    value: number,
+  ) => void;
   onGoToWallet: () => void;
 }) {
+  const [rivalTab, setRivalTab] = useState<RivalRole>("cutoff");
+  const [tableSide, setTableSide] = useState<RivalRole>(
+    eligible ? "target" : "cutoff",
+  );
+
+  useEffect(() => {
+    setTableSide(eligible ? "target" : "cutoff");
+  }, [eligible]);
+
   const show = projection.show;
   const plan = projection.votePlan;
+  const activeRival = rivalTab === "cutoff" ? cutoff : target;
+  const activeRivalLabel = rivalTab === "cutoff" ? "Cutoff" : "Target";
+  const tableProjection =
+    tableSide === "cutoff" ? cutoffProjection : targetProjection;
+  const tableRival = tableSide === "cutoff" ? cutoff : target;
   const paidSpendUsd = paidRate > 0 ? plan.paid / paidRate : 0;
   const maxShowSpend = showSpend + remainingBudget;
   const maxVotes =
@@ -92,8 +128,14 @@ export function SimulatorTab({
     <div className="kv-fade space-y-5">
       <StatusBanner
         projection={projection}
+        targetProjection={targetProjection}
+        cutoffProjection={cutoffProjection}
+        eligible={eligible}
         currency={currency}
         maxVotes={maxVotes}
+        targetName={target.name}
+        cutoffName={cutoff.name}
+        slots={slots}
       />
 
       <ShowSelector
@@ -106,8 +148,13 @@ export function SimulatorTab({
         <div className="lg:col-span-7">
           <ConfidenceHero
             projection={projection}
+            targetProjection={targetProjection}
+            cutoffProjection={cutoffProjection}
+            eligible={eligible}
             groupName={groupName}
-            rivalName={rivalName}
+            targetName={target.name}
+            cutoffName={cutoff.name}
+            slots={slots}
           />
         </div>
 
@@ -278,7 +325,7 @@ export function SimulatorTab({
               <span className="font-semibold text-ink">
                 {formatSigned(projection.planDelta)}
               </span>{" "}
-              confidence points vs fandom only. This show uses{" "}
+              confidence points on the current step. This show uses{" "}
               <span className="font-semibold text-ink">
                 {formatLocalMoney(showSpend, currency)}
               </span>{" "}
@@ -286,10 +333,8 @@ export function SimulatorTab({
               {remainingBudget > 0
                 ? `${formatLocalMoney(remainingBudget, currency)} is still available for other shows.`
                 : "the rest is allocated to other shows."}{" "}
-              Free credits are split between pre-vote and live by the show&apos;s
-              vote weights, then converted at each app&apos;s rate. Extra votes
-              have diminishing returns once a category is already dominated —
-              that is why the impact grows more slowly at higher allocations.
+              Extra votes have diminishing returns once a category is already
+              dominated.
             </p>
           </Card>
         </div>
@@ -315,11 +360,42 @@ export function SimulatorTab({
                 label="Your group"
                 ariaLabel="Select your group"
               />
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-muted">
+                  Eligible slots
+                </p>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    step={1}
+                    value={slots}
+                    onChange={(event) => {
+                      const next = Number(event.target.value);
+                      onSlotsChange(Number.isFinite(next) ? next : 1);
+                    }}
+                    aria-label={`Eligible slots for ${show.short}`}
+                    className="h-8 w-12 rounded-lg border border-line bg-cream/70 px-1 text-center text-[13px] font-semibold tabular-nums outline-none transition focus:border-rose/60 focus:bg-surface"
+                  />
+                  <span className="text-[10px] text-muted">
+                    cutoff = #{slots}
+                  </span>
+                </div>
+              </div>
+              <Segmented
+                ariaLabel="Rival profile to edit"
+                value={rivalTab}
+                onChange={(value) => setRivalTab(value as RivalRole)}
+                options={STEP_OPTIONS}
+              />
               <GroupSelector
-                value={{ key: rivalKey, name: rivalName }}
-                onChange={onRivalChange}
-                label="Rival group"
-                ariaLabel="Select the rival group"
+                value={{ key: activeRival.key, name: activeRival.name }}
+                onChange={(key, name) =>
+                  onRivalChange(rivalTab, key, name)
+                }
+                label={`${activeRivalLabel} rival`}
+                ariaLabel={`Select the ${activeRivalLabel.toLowerCase()} rival`}
               />
             </div>
 
@@ -333,14 +409,13 @@ export function SimulatorTab({
               </span>
               <p className="text-[10.5px] leading-relaxed text-ink/75">
                 <span className="font-semibold text-ink">
-                  Where the numbers come from.
+                  Two-step matchup.
                 </span>{" "}
-                Digital is the CIRCLE Global K-pop Chart (streaming), Physical is
-                the CIRCLE Album Chart and SNS is the CIRCLE Social Chart.
-                @KshowAnalysis1 turns those charts into 0–10,000 indices — paste
-                the values from there. Pre-vote is the 0–10,000 score derived
-                from the show app&apos;s pre-vote ranking. Presets are sample
-                profiles.
+                The <span className="font-semibold text-ink">cutoff</span> is the
+                last eligible slot for this show (#{slots}). The{" "}
+                <span className="font-semibold text-ink">target</span> is the
+                group you want to beat. Digital, Physical and SNS are the CIRCLE
+                indices; pre-vote comes from the show app&apos;s ranking.
               </p>
             </div>
 
@@ -377,15 +452,15 @@ export function SimulatorTab({
                     <div>
                       <p className="flex items-center gap-1 text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">
                         <span className="h-1.5 w-1.5 rounded-full bg-ink" />
-                        Rival
+                        {activeRivalLabel}
                       </p>
                       <div className="mt-1">
                         <RawScoreField
-                          value={competitor[field.key]}
+                          value={activeRival.strengths[field.key]}
                           onChange={(value) =>
-                            onStrengthChange("rival", field.key, value)
+                            onRivalStrengthChange(rivalTab, field.key, value)
                           }
-                          ariaLabel={`Rival ${field.label} raw score out of 10000`}
+                          ariaLabel={`${activeRivalLabel} ${field.label} raw score out of 10000`}
                         />
                       </div>
                     </div>
@@ -405,6 +480,18 @@ export function SimulatorTab({
               </span>
             </div>
 
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <p className="text-[10px] text-muted">
+                vs {tableRival.name} · {tableSide === "cutoff" ? "cutoff" : "target"}
+              </p>
+              <Segmented
+                ariaLabel="Comparison rival"
+                value={tableSide}
+                onChange={(value) => setTableSide(value as RivalRole)}
+                options={STEP_OPTIONS}
+              />
+            </div>
+
             <div className="mt-4 grid grid-cols-[1fr_52px_52px] gap-2 border-b border-line pb-2 text-[9px] font-semibold uppercase tracking-[0.13em] text-muted">
               <span>Category</span>
               <span className="text-right">You</span>
@@ -412,7 +499,7 @@ export function SimulatorTab({
             </div>
 
             <div className="divide-y divide-line/70">
-              {projection.rows.map((row) => (
+              {tableProjection.rows.map((row) => (
                 <div
                   key={row.key}
                   className="grid grid-cols-[1fr_52px_52px] items-center gap-2 py-2"
@@ -442,8 +529,8 @@ export function SimulatorTab({
               />
               <div>
                 <p>
-                  Digital, Physical and SNS use the CIRCLE-based indices from
-                  the prediction accounts. Pre-vote adds{" "}
+                  You are comparing against {tableRival.name}. Digital, Physical
+                  and SNS use the CIRCLE-based indices. Pre-vote adds{" "}
                   {formatNumber(plan.preVote.free)} free +{" "}
                   {formatNumber(plan.preVote.paid)} paid votes to your side.
                   {hasLiveVote && (
@@ -456,8 +543,8 @@ export function SimulatorTab({
                   Broadcast, on-air and committee use the average fandom index.
                 </p>
                 <p className="mt-1.5 font-semibold text-ink/70">
-                  The rows add up to {projection.confidence.toFixed(1)} for you
-                  and {projection.scoreRival.toFixed(1)} for the rival.
+                  The rows add up to {tableProjection.confidence.toFixed(1)} for
+                  you and {tableProjection.scoreRival.toFixed(1)} for the rival.
                 </p>
               </div>
             </div>

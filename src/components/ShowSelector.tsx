@@ -31,7 +31,7 @@ export function ShowSelector({
         <div>
           <Eyebrow>Target show</Eyebrow>
           <p className="mt-1 text-[12px] text-muted">
-            Confidence reflects fandom strength
+            Pass the cutoff, then beat the target
           </p>
         </div>
         <span className="text-[10px] uppercase tracking-[0.14em] text-muted">
@@ -44,10 +44,10 @@ export function ShowSelector({
         aria-label="Music shows"
         className="grid auto-rows-fr grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7"
       >
-        {recommendations.map(({ show, projection }, index) => {
+        {recommendations.map(({ show, projection, cutoff, eligible }, index) => {
           const isActive = show.id === selectedId;
           const isLast = index === recommendations.length - 1;
-          const dot = STATUS_META[projection.status].dot;
+          const dot = eligible ? "bg-sage" : STATUS_META[cutoff.status].dot;
           return (
             <button
               key={show.id}
@@ -78,7 +78,10 @@ export function ShowSelector({
                   isActive ? "text-white/60" : "text-muted"
                 }`}
               >
-                {projection.confidence.toFixed(0)} conf
+                {projection.confidence.toFixed(0)} target ·{" "}
+                {eligible
+                  ? "cutoff ✓"
+                  : `cutoff ${cutoff.confidence.toFixed(0)}`}
               </span>
             </button>
           );

@@ -6,21 +6,34 @@ import { Card, Eyebrow, StatusBadge } from "./ui";
 
 export function ConfidenceHero({
   projection,
+  targetProjection,
+  cutoffProjection,
+  eligible,
   groupName,
-  rivalName,
+  targetName,
+  cutoffName,
+  slots,
 }: {
   projection: Projection;
+  targetProjection: Projection;
+  cutoffProjection: Projection;
+  eligible: boolean;
   groupName: string;
-  rivalName: string;
+  targetName: string;
+  cutoffName: string;
+  slots: number;
 }) {
   const planMarker = Math.min(100, Math.max(0, projection.confidence));
   const fandomMarker = Math.min(100, Math.max(0, projection.fandomConfidence));
+  const cutoffPassed = cutoffProjection.confidence >= 50;
+  const stepName = eligible ? targetName : cutoffName;
+  const stepLabel = eligible ? "Step 2 · Beat the target" : "Step 1 · Pass the cutoff";
 
   return (
     <Card className="p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <Eyebrow>Confidence with your plan</Eyebrow>
+          <Eyebrow>{stepLabel}</Eyebrow>
           <p className="mt-2 flex items-end gap-1.5">
             <span className="text-[54px] font-semibold leading-none tracking-[-0.04em] tabular-nums">
               {projection.confidence.toFixed(1)}
@@ -34,11 +47,72 @@ export function ConfidenceHero({
       </div>
 
       <p className="mt-2 truncate text-[11.5px] text-muted">
-        {groupName} vs {rivalName} · {projection.show.name} ·{" "}
+        {groupName} vs {stepName} · {projection.show.name} ·{" "}
         {projection.votes.toLocaleString("en-US")} planned votes
       </p>
+      <p className="mt-1 text-[10px] tabular-nums text-muted">
+        {formatSigned(projection.gap)} weighted points vs {stepName}
+      </p>
 
-      <div className="mt-6">
+      <div className="mt-4 space-y-2">
+        <div className="rounded-xl border border-line bg-cream/50 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+                Step 1 · Cutoff
+              </p>
+              <p className="mt-0.5 truncate text-[11px] font-semibold">
+                vs {cutoffName}
+              </p>
+              <p className="text-[9px] text-muted">
+                Last eligible slot: #{slots}
+              </p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-[14px] font-semibold tabular-nums">
+                {cutoffProjection.confidence.toFixed(1)}
+              </p>
+              <span
+                className={`text-[8.5px] font-semibold uppercase tracking-[0.12em] ${
+                  cutoffPassed ? "text-sage" : "text-amber"
+                }`}
+              >
+                {cutoffPassed ? "Passed" : "Next"}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-line bg-cream/50 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+                Step 2 · Target
+              </p>
+              <p className="mt-0.5 truncate text-[11px] font-semibold">
+                vs {targetName}
+              </p>
+              <p className="text-[9px] text-muted">
+                {eligible ? "Cutoff passed" : "Unlocks after the cutoff"}
+              </p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-[14px] font-semibold tabular-nums">
+                {targetProjection.confidence.toFixed(1)}
+              </p>
+              <span
+                className={`text-[8.5px] font-semibold uppercase tracking-[0.12em] ${
+                  eligible ? "text-sage" : "text-muted"
+                }`}
+              >
+                {eligible ? "Next" : "Locked"}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-5">
         <div className="relative h-2 rounded-full bg-cream">
           <div
             className="h-full rounded-full bg-rose transition-[width] duration-300 ease-out"

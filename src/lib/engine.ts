@@ -360,13 +360,32 @@ export function project(
 }
 
 export function buildRecommendations(state: AppState): ShowRecommendation[] {
+  const target = state.rivals.target.strengths;
+  const cutoff = state.rivals.cutoff.strengths;
+
   return SHOWS.map((show) => {
     const rate = paidRateFor(state, show);
     const spendUsd = toUsd(state.spend[show.id] ?? 0, state.currency);
     const plan = buildVotePlan(state.free, spendUsd, show, rate);
+    const targetProjection = project(
+      show,
+      state.strengths,
+      target,
+      plan,
+      rate,
+    );
+    const cutoffProjection = project(
+      show,
+      state.strengths,
+      cutoff,
+      plan,
+      rate,
+    );
     return {
       show,
-      projection: project(show, state.strengths, state.competitor, plan, rate),
+      projection: targetProjection,
+      cutoff: cutoffProjection,
+      eligible: cutoffProjection.confidence >= 50,
       availableVotes: plan.total,
       votes: plan.total,
     };
@@ -377,16 +396,18 @@ export function bestAndSkip(recommendations: ShowRecommendation[]): {
   best: ShowRecommendation;
   skips: ShowRecommendation[];
 } {
-  const sorted = [...recommendations].sort(
-    (a, b) => b.projection.confidence - a.projection.confidence,
-  );
+  const score = (item: ShowRecommendation) =>
+    item.eligible ? 1000 + item.projection.confidence : item.cutoff.confidence;
+
+  const sorted = [...recommendations].sort((a, b) => score(b) - score(a));
   const best = sorted[0];
-  // "Skips" are the structurally weakest matchups, not a vote forecast.
+  // "Skips" are shows where even the cutoff path is structurally weak.
   const skips = sorted
     .filter(
       (item) =>
         item.show.id !== best.show.id &&
-        item.projection.confidence < TIE_LOW,
+        !item.eligible &&
+        item.cutoff.confidence < TIE_LOW,
     )
     .slice(-2)
     .reverse();

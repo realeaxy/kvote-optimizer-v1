@@ -9,11 +9,13 @@ import {
   MIN_PAID_RATE,
   PLATFORMS,
   PRESET_GROUPS_BY_ID,
+  SHOW_SLOTS,
 } from "@/lib/data";
 import { buildRecommendations, paidRateFor, toUsd } from "@/lib/engine";
 import type {
   Currency,
   PlatformId,
+  RivalRole,
   ShowSpend,
   StrengthKey,
   TabId,
@@ -38,15 +40,21 @@ export default function Home() {
     recommendations.find((item) => item.show.id === state.showId) ??
     recommendations[0];
   const show = selected.show;
-  const projection = selected.projection;
+  const targetProjection = selected.projection;
+  const cutoffProjection = selected.cutoff;
+  const eligible = selected.eligible;
+  const stepProjection = eligible ? targetProjection : cutoffProjection;
+  const target = state.rivals.target;
+  const cutoff = state.rivals.cutoff;
   const paidRate = paidRateFor(state, show);
-  const freeVotes = projection.votePlan.free;
+  const freeVotes = targetProjection.votePlan.free;
   const showSpend = state.spend[show.id] ?? 0;
   const totalSpend = Object.values(state.spend).reduce(
     (sum, amount) => sum + amount,
     0,
   );
   const remainingBudget = Math.max(0, state.budget - totalSpend);
+  const slots = state.slots[show.id] ?? SHOW_SLOTS[show.id];
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -74,11 +82,25 @@ export default function Home() {
             ...previous,
             strengths: { ...previous.strengths, [key]: value },
           }
-        : {
-            ...previous,
-            competitor: { ...previous.competitor, [key]: value },
-          },
+        : previous,
     );
+  };
+
+  const updateRivalStrength = (
+    role: RivalRole,
+    key: StrengthKey,
+    value: number,
+  ) => {
+    setState((previous) => ({
+      ...previous,
+      rivals: {
+        ...previous.rivals,
+        [role]: {
+          ...previous.rivals[role],
+          strengths: { ...previous.rivals[role].strengths, [key]: value },
+        },
+      },
+    }));
   };
 
   const updateGroup = (groupKey: string, groupName: string) => {
@@ -95,19 +117,31 @@ export default function Home() {
     );
   };
 
-  const updateRival = (rivalKey: string, rivalName: string) => {
-    const preset = PRESET_GROUPS_BY_ID[rivalKey];
-    setState((previous) =>
-      preset
-        ? {
-            ...previous,
-            rivalKey,
-            rivalName,
-            competitor: { ...preset.profile.strengths },
-          }
-        : { ...previous, rivalKey, rivalName },
-    );
+  const updateRival = (role: RivalRole, key: string, name: string) => {
+    const preset = PRESET_GROUPS_BY_ID[key];
+    setState((previous) => ({
+      ...previous,
+      rivals: {
+        ...previous.rivals,
+        [role]: preset
+          ? {
+              key,
+              name,
+              strengths: { ...preset.profile.strengths },
+            }
+          : { ...previous.rivals[role], key, name },
+      },
+    }));
   };
+
+  const updateSlots = (value: number) =>
+    setState((previous) => ({
+      ...previous,
+      slots: {
+        ...previous.slots,
+        [show.id]: Math.min(10, Math.max(1, Math.round(value))),
+      },
+    }));
 
   const scaleSpend = (spend: ShowSpend, budget: number): ShowSpend => {
     const total = Object.values(spend).reduce((sum, amount) => sum + amount, 0);
@@ -239,26 +273,31 @@ export default function Home() {
       <main className="flex-1">
         {tab === "simulator" && (
           <SimulatorTab
-            projection={projection}
+            projection={stepProjection}
+            targetProjection={targetProjection}
+            cutoffProjection={cutoffProjection}
+            eligible={eligible}
             recommendations={recommendations}
             currency={state.currency}
             monthlyBudget={state.budget}
             showSpend={showSpend}
             remainingBudget={remainingBudget}
             paidRate={paidRate}
+            slots={slots}
             groupName={state.groupName.trim() || "Custom group"}
             groupKey={state.groupKey}
-            rivalName={state.rivalName.trim() || "Main rival"}
-            rivalKey={state.rivalKey}
             strengths={state.strengths}
-            competitor={state.competitor}
+            target={target}
+            cutoff={cutoff}
             onShowChange={(id) =>
               setState((previous) => ({ ...previous, showId: id }))
             }
             onShowSpendChange={updateShowSpend}
+            onSlotsChange={updateSlots}
             onStrengthChange={updateStrength}
             onGroupChange={updateGroup}
             onRivalChange={updateRival}
+            onRivalStrengthChange={updateRivalStrength}
             onGoToWallet={() => setTab("wallet")}
           />
         )}
@@ -286,7 +325,8 @@ export default function Home() {
           <ShareTab
             groupName={state.groupName}
             groupKey={state.groupKey}
-            rivalName={state.rivalName}
+            targetName={state.rivals.target.name}
+            cutoffName={state.rivals.cutoff.name}
             selectedShowId={state.showId}
             recommendations={recommendations}
           />

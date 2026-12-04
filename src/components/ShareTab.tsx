@@ -73,13 +73,15 @@ function dataUrlToBlob(dataUrl: string): Blob {
 export function ShareTab({
   groupName,
   groupKey,
-  rivalName,
+  targetName,
+  cutoffName,
   selectedShowId,
   recommendations,
 }: {
   groupName: string;
   groupKey: string;
-  rivalName: string;
+  targetName: string;
+  cutoffName: string;
   selectedShowId: ShowId;
   recommendations: ShowRecommendation[];
 }) {
@@ -206,7 +208,8 @@ export function ShareTab({
             <StrategyCard
               ref={cardRef}
               groupName={displayName}
-              rivalName={rivalName.trim() || "Main rival"}
+              targetName={targetName.trim() || "Main rival"}
+              cutoffName={cutoffName.trim() || "Cutoff rival"}
               best={best}
               selected={selected}
               skips={skips}
@@ -224,7 +227,8 @@ export function ShareTab({
                   {displayName}
                 </p>
                 <p className="mt-0.5 truncate text-[10px] text-muted">
-                  vs {rivalName.trim() || "Main rival"}
+                  vs {targetName.trim() || "Main rival"} · cutoff{" "}
+                  {cutoffName.trim() || "Cutoff rival"}
                 </p>
               </div>
               <span className="rounded-full border border-line bg-cream px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted">
@@ -325,10 +329,9 @@ export function ShareTab({
                 <span className="font-semibold text-ink">
                   How the pick is made.
                 </span>{" "}
-                Every show is scored from your fandom indices, pre-vote ranking,
-                planned votes and each show&apos;s budget allocation. The card
-                highlights the strongest matchup, your current pick for
-                comparison, and any rival-favored show.
+                Every show is scored in two steps: pass the cutoff rival, then
+                beat the target. The card highlights the best path, your current
+                pick for comparison, and any show with a hard cutoff.
               </p>
             </div>
           </Card>

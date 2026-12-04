@@ -21,17 +21,19 @@ export const StrategyCard = forwardRef<
   HTMLDivElement,
   {
     groupName: string;
-    rivalName: string;
+    targetName: string;
+    cutoffName: string;
     best: ShowRecommendation;
     selected: ShowRecommendation;
     skips: ShowRecommendation[];
   }
 >(function StrategyCard(
-  { groupName, rivalName, best, selected, skips },
+  { groupName, targetName, cutoffName, best, selected, skips },
   ref,
 ) {
-  const status = best.projection.status;
-  const bestLabel = "Best target";
+  const stepProjection = best.eligible ? best.projection : best.cutoff;
+  const status = stepProjection.status;
+  const stepLabel = best.eligible ? "Target confidence" : "Cutoff confidence";
   const isDifferentPick = selected.show.id !== best.show.id;
 
   return (
@@ -51,7 +53,7 @@ export const StrategyCard = forwardRef<
 
       <div className="mt-9">
         <p className="text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[#F8F5F2]/35">
-          Target group
+          Target show
         </p>
         <div className="mt-2 flex items-center gap-3">
           <Monogram name={groupName} size="lg" tone="rose" />
@@ -60,16 +62,16 @@ export const StrategyCard = forwardRef<
           </h2>
         </div>
         <p className="mt-1.5 text-[10px] uppercase tracking-[0.16em] text-[#F8F5F2]/40">
-          vs {rivalName}
+          vs {targetName}
         </p>
 
         <div className="mt-7 flex items-end justify-between gap-4">
           <div>
             <p className="text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[#F8F5F2]/35">
-              Best target confidence
+              {stepLabel}
             </p>
             <p className="mt-1.5 text-[52px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-[#E8C5C5]">
-              {best.projection.confidence.toFixed(0)}
+              {stepProjection.confidence.toFixed(0)}
               <span className="ml-0.5 text-[20px] text-[#E8C5C5]/50">/100</span>
             </p>
           </div>
@@ -81,8 +83,12 @@ export const StrategyCard = forwardRef<
           </span>
         </div>
         <p className="mt-2 text-[8.5px] uppercase tracking-[0.16em] text-[#F8F5F2]/40">
-          Fandom {best.projection.fandomConfidence.toFixed(0)} · Plan{" "}
-          {formatSigned(best.projection.planDelta)}
+          Fandom {stepProjection.fandomConfidence.toFixed(0)} · Plan{" "}
+          {formatSigned(stepProjection.planDelta)}
+        </p>
+        <p className="mt-1 text-[9px] uppercase tracking-[0.14em] text-[#F8F5F2]/35">
+          Cutoff {best.cutoff.confidence.toFixed(0)} · Target{" "}
+          {best.projection.confidence.toFixed(0)}
         </p>
       </div>
 
@@ -92,10 +98,39 @@ export const StrategyCard = forwardRef<
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[#F8F5F2]/35">
-              {bestLabel}
+              Step 1 · Cutoff
+            </p>
+            <p className="mt-1 text-[13px] font-semibold leading-snug">
+              {cutoffName}
+            </p>
+            <p className="text-[9.5px] text-[#F8F5F2]/40">
+              Last eligible slot
+            </p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="text-[12px] font-semibold tabular-nums">
+              {best.cutoff.confidence.toFixed(0)}/100
+            </p>
+            <p
+              className={`text-[9.5px] uppercase tracking-[0.12em] ${
+                best.eligible ? "text-[#BCD3C0]" : "text-[#E3C99B]"
+              }`}
+            >
+              {best.eligible ? "passed" : "next"}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[#F8F5F2]/35">
+              Step 2 · Target
             </p>
             <p className="mt-1 text-[14px] font-semibold leading-snug">
               {best.show.name}
+            </p>
+            <p className="text-[9.5px] text-[#F8F5F2]/40">
+              vs {targetName}
             </p>
           </div>
           <div className="shrink-0 text-right">
@@ -123,7 +158,9 @@ export const StrategyCard = forwardRef<
                 {selected.projection.confidence.toFixed(0)}/100
               </p>
               <p className="text-[9.5px] tabular-nums text-[#F8F5F2]/35">
-                {formatCompact(selected.votes)} votes
+                {selected.eligible
+                  ? "cutoff passed"
+                  : `cutoff ${selected.cutoff.confidence.toFixed(0)}`}
               </p>
             </div>
           </div>
@@ -132,24 +169,24 @@ export const StrategyCard = forwardRef<
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[#F8F5F2]/35">
-              {skips.length > 0 ? "Rival-favored" : "Matchup note"}
+              {skips.length > 0 ? "Hard cutoff" : "Cutoff note"}
             </p>
             <p className="mt-1 text-[12.5px] leading-snug text-[#F8F5F2]/75">
               {skips.length > 0
                 ? skips.map((item) => item.show.short).join(" · ")
-                : "No rival-favored show"}
+                : "Every entered show can pass its cutoff"}
             </p>
           </div>
           <div className="shrink-0 text-right">
             <p className="text-[12px] font-semibold tabular-nums text-[#F8F5F2]/60">
               {skips.length > 0
                 ? skips
-                    .map((item) => `${item.projection.confidence.toFixed(0)}`)
+                    .map((item) => `${item.cutoff.confidence.toFixed(0)}`)
                     .join(" · ")
                 : "—"}
             </p>
             <p className="text-[9.5px] uppercase tracking-[0.12em] text-[#F8F5F2]/40">
-              {skips.length > 0 ? "confidence" : "hold"}
+              {skips.length > 0 ? "cutoff" : "hold"}
             </p>
           </div>
         </div>

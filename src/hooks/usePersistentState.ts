@@ -11,17 +11,21 @@ import {
   PRESET_GROUPS,
   PRESET_GROUPS_BY_ID,
   SHOWS,
+  SHOW_SLOTS,
 } from "@/lib/data";
 import type {
   AppState,
   FreeCredits,
   PaidRates,
+  RivalProfile,
   ShowSpend,
+  SlotCounts,
   StrengthKey,
 } from "@/lib/types";
 
-const STORAGE_KEY = "kvote-optimizer:v5";
+const STORAGE_KEY = "kvote-optimizer:v6";
 const LEGACY_KEYS = [
+  "kvote-optimizer:v5",
   "kvote-optimizer:v4",
   "kvote-optimizer:v3",
   "kvote-optimizer:v2",
@@ -51,10 +55,38 @@ function mergeStrengths(
   };
 }
 
+function mergeRival(
+  value: Partial<RivalProfile> | undefined,
+  fallback: RivalProfile,
+  legacyName: string | undefined,
+  legacyKey: string | undefined,
+  defaultName: string,
+): RivalProfile {
+  const name =
+    typeof value?.name === "string" && value.name.trim()
+      ? value.name
+      : legacyName?.trim() || defaultName;
+  const key =
+    typeof value?.key === "string" && value.key
+      ? value.key
+      : legacyKey || fallback.key;
+  return {
+    name,
+    key,
+    strengths: mergeStrengths(value?.strengths, fallback.strengths),
+  };
+}
+
 function mergeState(
   parsed: Partial<AppState>,
   options: { resetWallet?: boolean } = {},
 ): AppState {
+  const legacy = parsed as Partial<AppState> & {
+    competitor?: Partial<Record<StrengthKey, number>>;
+    rivalName?: string;
+    rivalKey?: string;
+  };
+
   const free = PLATFORM_ORDER.reduce((accumulator, id) => {
     accumulator[id] = options.resetWallet
       ? DEFAULT_STATE.free[id]
@@ -92,24 +124,38 @@ function mergeState(
     group.id !== "custom" ? PRESET_GROUPS_BY_ID[group.id]?.profile : undefined;
   const strengthsFallback = groupProfile?.strengths ?? DEFAULT_STATE.strengths;
 
-  const storedRivalKey =
-    typeof parsed.rivalKey === "string" ? parsed.rivalKey : undefined;
-  const isCustomRival = storedRivalKey === "custom" || !storedRivalKey;
-  const rawRivalName =
-    typeof parsed.rivalName === "string" ? parsed.rivalName : "";
-  const rivalPreset = storedRivalKey
-    ? PRESET_GROUPS.find((item) => item.id === storedRivalKey)
-    : undefined;
-  const rivalName = rawRivalName.trim()
-    ? rawRivalName
-    : isCustomRival
-      ? "Main rival"
-      : DEFAULT_STATE.rivalName;
-  const rival = rivalPreset
-    ? { id: rivalPreset.id, name: rivalPreset.name }
-    : { id: "custom", name: rivalName };
-  const rivalFallback =
-    rivalPreset?.profile.strengths ?? DEFAULT_STATE.competitor;
+  const legacyStrengths = mergeStrengths(
+    legacy.competitor,
+    DEFAULT_STATE.rivals.target.strengths,
+  );
+  const targetFallback: RivalProfile = {
+    ...DEFAULT_STATE.rivals.target,
+    strengths: legacyStrengths,
+  };
+  const cutoffFallback: RivalProfile = {
+    ...DEFAULT_STATE.rivals.cutoff,
+    strengths: mergeStrengths(
+      legacy.competitor,
+      DEFAULT_STATE.rivals.cutoff.strengths,
+    ),
+  };
+
+  const rivals = {
+    target: mergeRival(
+      parsed.rivals?.target,
+      targetFallback,
+      legacy.rivalName,
+      legacy.rivalKey,
+      "Main rival",
+    ),
+    cutoff: mergeRival(
+      parsed.rivals?.cutoff,
+      cutoffFallback,
+      undefined,
+      undefined,
+      "Cutoff rival",
+    ),
+  };
 
   const paidRates = SHOWS.reduce((accumulator, show) => {
     accumulator[show.id] = asNumber(
@@ -120,6 +166,16 @@ function mergeState(
     );
     return accumulator;
   }, {} as PaidRates);
+
+  const slots = SHOWS.reduce((accumulator, show) => {
+    accumulator[show.id] = asNumber(
+      parsed.slots?.[show.id],
+      SHOW_SLOTS[show.id],
+      1,
+      10,
+    );
+    return accumulator;
+  }, {} as SlotCounts);
 
   const budget = asNumber(parsed.budget, DEFAULT_STATE.budget, 0, MAX_BUDGET);
   const rawSpend = SHOWS.reduce((accumulator, show) => {
@@ -148,8 +204,7 @@ function mergeState(
     ...parsed,
     groupName: group.name,
     groupKey: group.id,
-    rivalName: rival.name,
-    rivalKey: rival.id,
+    rivals,
     showId:
       SHOWS.find((show) => show.id === parsed.showId)?.id ??
       DEFAULT_STATE.showId,
@@ -158,8 +213,8 @@ function mergeState(
     spend,
     free,
     strengths: mergeStrengths(parsed.strengths, strengthsFallback),
-    competitor: mergeStrengths(parsed.competitor, rivalFallback),
     paidRates,
+    slots,
   };
 }
 
@@ -178,9 +233,9 @@ export function usePersistentState() {
       const raw = current ?? legacy;
 
       if (raw) {
-        // v5 adds per-show budget allocations so the monthly budget is a shared
-        // cap, not an automatic full spend on one show. Older settings are
-        // preserved; a missing allocation starts at 0.
+        // v6 adds a cutoff rival and per-show eligibility slots. The old
+        // single rival becomes both the target and the initial cutoff so the
+        // previous comparison is preserved until the user edits it.
         setState(
           mergeState(JSON.parse(raw) as Partial<AppState>, {
             resetWallet: !current,

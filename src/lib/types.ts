@@ -34,6 +34,18 @@ export type CategoryKey =
 
 export type StrengthKey = "digital" | "physical" | "sns" | "preVote";
 
+export type RivalRole = "cutoff" | "target";
+
+export type RivalProfile = {
+  name: string;
+  key: string;
+  strengths: Record<StrengthKey, number>;
+};
+
+export type RivalSet = Record<RivalRole, RivalProfile>;
+
+export type SlotCounts = Record<ShowId, number>;
+
 export type Show = {
   id: ShowId;
   name: string;
@@ -71,16 +83,15 @@ export type ShowSpend = Record<ShowId, number>;
 export type AppState = {
   groupName: string;
   groupKey: string;
-  rivalName: string;
-  rivalKey: string;
+  rivals: RivalSet;
   currency: Currency;
   budget: number;
   spend: ShowSpend;
   free: FreeCredits;
   showId: ShowId;
   strengths: Record<StrengthKey, number>;
-  competitor: Record<StrengthKey, number>;
   paidRates: PaidRates;
+  slots: SlotCounts;
 };
 
 export type Status = "behind" | "close" | "ahead";
@@ -130,6 +141,8 @@ export type Projection = {
 export type ShowRecommendation = {
   show: Show;
   projection: Projection;
+  cutoff: Projection;
+  eligible: boolean;
   availableVotes: number;
   votes: number;
 };
